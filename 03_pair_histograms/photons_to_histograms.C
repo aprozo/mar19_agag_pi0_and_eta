@@ -169,10 +169,13 @@ int main(int argc, char ** argv)
 	BetaCut betaCut(corr + (isSim ? "/betaBeamMeanSigmaSim.root" : "/betaBeamMeanSigma.root"), isSim && par.BETA_SIM_FILL); // BETA_SIM_FILL: sim cells without a fit take the sector median
 	BetaCut betaData(corr + "/betaBeamMeanSigma.root"); // simulation: photons dropped where the data have no beta window (cell, beam period)
 	EffRatio effRatio(par.EFF_RATIO_FILE[0] ? TString(par.EFF_RATIO_FILE) : corr + "/photonEffRatio.root", par.EFF_PER_SECTOR);
+	if (!isSim && !effRatio.loaded()) { std::cerr << "no photon-efficiency ratio for the data (EFF_RATIO_FILE)" << std::endl; return 3; }
+	if (std::isnan(par.MIDRAPIDITY)) { std::cerr << "MIDRAPIDITY not set" << std::endl; return 4; }
 	// RPC-ECAL time difference: charged if inside the window around the peak
 	RpcVeto rpcVeto(isSim && !isEmb, par.RPC_TIME_CUT, corr + "/rpcVetoEmulation.root", 1);
 
-	TFile out(argv[2], "RECREATE");
+	TFile * out = TFile::Open(argv[2], "RECREATE");
+	if (!out || out->IsZombie()) { std::cerr << "cannot write " << argv[2] << std::endl; return 5; }
 	// single photon candidates vs the event plane used for mixing: input of the flow weights of the next pass
 	TProfile2D * hPV[kCent][2];
 	for (Int_t c = 0; c < kCent; c++) for (Int_t n = 0; n < 2; n++)
@@ -218,15 +221,16 @@ int main(int argc, char ** argv)
 		}
 	}
 	EpEff epEff(isSim ? "" : par.EP_EFF_FILE);
-	out.cd(); // EpEff opens a file: histograms booked below must belong to the output file
+	out->cd(); // EpEff opens a file: histograms booked below must belong to the output file
 	std::vector<Int_t> seen;
 
 	Mixer<Photon> mixer(30);
 	// cells without a data beta window (no data photons): masked in every sample, so that simulation and embedding have the data
 	// acceptance (cellMask.txt in the corr dir: sector*163+cell per line; calibcheck)
 	std::set<Int_t> cellMask; { std::ifstream fm((corr + "/cellMask.txt").Data()); Int_t x; while (fm >> x) cellMask.insert(x); if (!cellMask.empty()) std::cout << "masked cells: " << cellMask.size() << std::endl; }
-	// data-driven run/sector/cell quality list instead of the isGoodBeamTime windows (QUALITY_FILE, QUALITY_MODE; default off)
-	Quality quality(par.QUALITY_FILE, par.QUALITY_MODE, par.QUALITY_CELLS, par.QUALITY_SIMBLOCK, par.QUALITY_DAY);
+	// run/sector/cell quality list (QUALITY_FILE, calibration input)
+	Quality quality(par.QUALITY_FILE, par.QUALITY_CELLS, par.QUALITY_SIMBLOCK, par.QUALITY_DAY);
+	if (!quality.on) { std::cerr << "no quality list (QUALITY_FILE)" << std::endl; return 6; }
 	quality.setStream(argv[1]);
 	TH1D * hEmpty = new TH1D("hEmptyEvents", ";centBin;events without ECAL cluster (not counted, quality list only)", kCent, 0, kCent);
 	std::vector<Row> rows; PID ev;
@@ -257,10 +261,9 @@ int main(int argc, char ** argv)
 			if (par.EVT_FLAGS_EXTRA && (tree.evtSel & par.EVT_FLAGS_EXTRA) != par.EVT_FLAGS_EXTRA) continue;
 			if (par.NSTART_MAX >= 0 && tree.nStart > par.NSTART_MAX) continue;
 		}
-		if (quality.on) { if (!quality.event(!realTime, cent, ev.beamTime)) continue;
-			hEventsPass->Fill(cent);
-			if (rows.empty()) { hEmpty->Fill(cent); continue; } } // no ECAL cluster at all: readout missing (data); same cut in simulation
-		else { if (!isSim && !isGoodBeamTime(ev.beamTime)) continue; hEventsPass->Fill(cent); }
+		if (!quality.event(!realTime, cent, ev.beamTime)) continue;
+		hEventsPass->Fill(cent);
+		if (rows.empty()) { hEmpty->Fill(cent); continue; } // no ECAL cluster at all: readout missing (data); same cut in simulation
 		hEvents->Fill(cent);
 		if (ev.RPlanePhi > -999) for (Int_t k = 0; k < 4; k++) {
 			const Double_t x = (k / 2 + 1) * ev.RPlanePhi * TMath::DegToRad();
@@ -272,7 +275,7 @@ int main(int argc, char ** argv)
 			const PID & p = r.pid;
 			const Int_t sec = (Int_t) p.sector, cell = (Int_t) p.cell;
 			if (!isGoodCell(sec, cell) || !par.sectorOn(sec) || cellMask.count(sec * 163 + cell)) continue;
-			if (quality.on && quality.photonOff(sec, cell)) continue;
+			if (quality.photonOff(sec, cell)) continue;
 			const Int_t size = calib.size(r);
 			const Float_t e = calib.energy(r);
 			if (size < 1 || size >= par.CLUSTER_SIZE_CUT) continue;
@@ -336,21 +339,21 @@ int main(int argc, char ** argv)
 			if (isSim) fillCls(1, a, b, cent, w);
 		}, kTRUE);
 	}
-	out.cd();
+	out->cd();
 	if (hAccPhot && isSim) { // filled in the tree step for every event: keep the fraction of the events that pass the event cuts (one embedded decay per event;
 	                         // events without ECAL cluster hold no reconstructable photon and stay in)
-		hAccPhot->SetDirectory(&out);
+		hAccPhot->SetDirectory(out);
 		for (Int_t c = 0; c < kCent; c++) { const Double_t all = hEventsRead->GetBinContent(c + 1), f = all > 0 ? hEventsPass->GetBinContent(c + 1) / all : 0.;
 			for (Int_t b = 0; b <= hAccPhot->GetNbinsX() + 1; b++) { const Int_t g = hAccPhot->GetBin(b, c + 1); hAccPhot->SetBinContent(g, hAccPhot->GetBinContent(g) * f); hAccPhot->SetBinError(g, hAccPhot->GetBinError(g) * f); } }
 	}
 	for (const char * name : { "hGenPi0", "hGenEta", "hGenV1_cent0", "hGenV1_cent1", "hGenV1_cent2", "hGenV2_cent0", "hGenV2_cent1", "hGenV2_cent2",
 	                           "hDeltaABcent10_0", "hDeltaABcent10_1", "hDeltaABcent10_2" }) {
 		TH1 * h = tree.sum(name);
-		if (h) { h->SetDirectory(&out); }
+		if (h) { h->SetDirectory(out); }
 	}
-	out.cd(); // THn is not attached to a directory
-	for (Hists * h : { &same, &mix, truth, trueEta }) if (h) for (Int_t c = 0; c < kCent; c++) { out.WriteTObject(h->flow[c]); out.WriteTObject(h->eta[c]); out.WriteTObject(h->etaFlow[c]); }
-	out.Write();
-	out.Close();
+	out->cd(); // THn is not attached to a directory
+	for (Hists * h : { &same, &mix, truth, trueEta }) if (h) for (Int_t c = 0; c < kCent; c++) { out->WriteTObject(h->flow[c]); out->WriteTObject(h->eta[c]); out->WriteTObject(h->etaFlow[c]); }
+	out->Write();
+	out->Close();
 	return 0;
 }

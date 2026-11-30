@@ -18,15 +18,16 @@ if [ $set_name = integrated ]; then
   flow_dir=$ANA/flowint
   run "mkdir -p $flow_dir"
   for flow_set in REF $(chain_sets); do
-    run_macro $step_dir/flowInt.C $flow_dir/$flow_set.log $ANA/$(histogram_set $flow_set)/exp.root \
-      $ANA/$flow_set/parameters.conf $flow_dir/$flow_set.root
+    MACRO_OUTPUT=$flow_dir/$flow_set.root run_macro $step_dir/flowInt.C $flow_dir/$flow_set.log \
+      $ANA/$(histogram_set $flow_set)/exp.root $ANA/$flow_set/parameters.conf $flow_dir/$flow_set.root || exit 1
   done
-  in_container "root -l -b -q '$step_dir/flowDerive.C(\"$flow_dir\")' > /dev/null 2>&1"
-  run_macro $step_dir/flowSys.C $flow_dir/flowsys.log $flow_dir $DATASET $flow_dir/flowsys.root
+  in_container "root -l -b -q '$step_dir/flowDerive.C(\"$flow_dir\")' > $flow_dir/flowDerive.log 2>&1" || exit 1
+  MACRO_OUTPUT=$flow_dir/flowsys.root run_macro $step_dir/flowSys.C $flow_dir/flowsys.log $flow_dir $DATASET \
+    $flow_dir/flowsys.root || exit 1
   run "grep -v '^$\|Processing\|Info in' $flow_dir/flowsys.log > $flow_dir/flowsys.txt"
   exit 0
 fi
 
 histogram_dir=$ANA/$(histogram_set $set_name)
-run_macro $step_dir/flow.C $ANA/$set_name/flow_$sample.log $histogram_dir/$sample.root \
-  $ANA/$set_name/parameters.conf $ANA/$set_name
+MACRO_OUTPUT=$ANA/$set_name/flow_$sample.root run_macro $step_dir/flow.C $ANA/$set_name/flow_$sample.log \
+  $histogram_dir/$sample.root $ANA/$set_name/parameters.conf $ANA/$set_name || exit 1

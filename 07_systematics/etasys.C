@@ -6,6 +6,8 @@
 #include "TFile.h"
 #include "TH1D.h"
 #include "TSystem.h"
+#include "TObjArray.h"
+#include "TObjString.h"
 #include "TSystemDirectory.h"
 #include "TPRegexp.h"
 #include "TMath.h"
@@ -13,7 +15,16 @@
 #include <vector>
 #include <iostream>
 
-const Double_t aPart[3] = { 160.9, 114.5, 81.1 }; // participants (Glauber), 0-10, 10-20, 20-30 %
+// participants (Glauber) 0-10, 10-20, 20-30 %: NPART_GLAUBER of the data-set conf
+Double_t participants(Int_t iClass)
+{
+	TString all = gSystem->Getenv("NPART_GLAUBER") ? gSystem->Getenv("NPART_GLAUBER") : "";
+	TObjArray * tokens = all.Tokenize(" ");
+	if (tokens->GetEntries() < 3) { printf("etasys: NPART_GLAUBER not set\n"); gSystem->Exit(1); }
+	const Double_t value = ((TObjString *) tokens->At(iClass))->String().Atof();
+	delete tokens;
+	return value;
+}
 
 TH1 * get(const TString & file, const char * name)
 {
@@ -94,7 +105,7 @@ void etasys(TString dir)
 	const char * cl[4] = { "00-10%", "10-20%", "20-30%", "00-30%" };
 	for (Int_t b = 1; b <= 4; b++) printf("N_eta (4pi) %s: %.4f +- %.4f (stat) +- %.4f (sys)   eta/pi0 = %.4f +- %.4f +- %.4f\n", cl[b - 1], ref[0]->GetBinContent(b), ref[0]->GetBinError(b), sys[0]->GetBinError(b),
 	                                   ref[1]->GetBinContent(b), ref[1]->GetBinError(b), sys[1]->GetBinError(b));
-	for (Int_t b = 1; b <= 3; b++) printf("N_eta/A_part %s: (%.2f +- %.2f +- %.2f) x 1e-3\n", cl[b - 1], 1e3 * ref[0]->GetBinContent(b) / aPart[b - 1], 1e3 * ref[0]->GetBinError(b) / aPart[b - 1], 1e3 * sys[0]->GetBinError(b) / aPart[b - 1]);
+	for (Int_t b = 1; b <= 3; b++) printf("N_eta/A_part %s: (%.2f +- %.2f +- %.2f) x 1e-3\n", cl[b - 1], 1e3 * ref[0]->GetBinContent(b) / participants(b - 1), 1e3 * ref[0]->GetBinError(b) / participants(b - 1), 1e3 * sys[0]->GetBinError(b) / participants(b - 1));
 	for (Int_t q = 2; q <= 5; q++) { printf("d2N/dpt dy (%s):", q == 2 ? "0-30%" : cl[q - 3]); for (Int_t b = 1; b <= 4; b++) printf("  %.0f MeV/c: (%.2f +- %.2f +- %.2f) x 1e-5", ref[q]->GetBinCenter(b), 1e5 * ref[q]->GetBinContent(b), 1e5 * ref[q]->GetBinError(b), 1e5 * sys[q]->GetBinError(b)); printf("\n"); }
 	printf("dN/dy (0-30%%):"); for (Int_t b = 1; b <= ref[6]->GetNbinsX(); b++) printf("  %.2f: %.4f +- %.4f +- %.4f", ref[6]->GetBinCenter(b), ref[6]->GetBinContent(b), ref[6]->GetBinError(b), sys[6]->GetBinError(b)); printf("\n");
 	out->Close();

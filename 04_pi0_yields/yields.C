@@ -615,7 +615,8 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 	gStyle->SetOptStat(0);
 	gSystem->mkdir(outdir, kTRUE);
 	GlobalParameters par(confFile);
-	if (kPtBins % par.N_PT_BINS || kYBins % par.N_Y_BINS) { std::cerr << "N_PT_BINS / N_Y_BINS must divide " << kPtBins << " / " << kYBins << std::endl; return; }
+	if (par.N_PT_BINS <= 0 || par.N_Y_BINS <= 0 || kPtBins % par.N_PT_BINS || kYBins % par.N_Y_BINS) {
+		std::cerr << "N_PT_BINS / N_Y_BINS must be set and divide " << kPtBins << " / " << kYBins << std::endl; gSystem->Exit(1); }
 	TFile * out = new TFile(outdir + "/yields.root", "RECREATE");
 	Sample exp, sim;
 	gCB = par.SIGNAL_SHAPE >= 1;
@@ -665,9 +666,6 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 	TH1D * hMultFit = new TH1D("hMultFit", ";centBin;N_{#pi^{0}} per event (4#pi), Boltzmann extrapolation in p_{t}", kCent, 0, kCent);
 	TH1D * hBiasMult = new TH1D("hBoltzBiasMult", ";centBin;one-slope extrapolated / true (generated #pi^{0}, rapidity range used)", kCent, 0, kCent);
 	TH1D * hMultFitCorr = new TH1D("hMultFitCorr", ";centBin;N_{#pi^{0}} per event (4#pi), Boltzmann extrapolation / model bias", kCent, 0, kCent);
-	// third estimate: unmeasured pt with the shape of the charged pions (pi+ + pi-)/2 measured in the same data (CHARGED_DIR)
-	TH1D * hMultChg = new TH1D("hMultChg", ";centBin;N_{#pi^{0}} per event (4#pi), charged-pion p_{t} shape", kCent, 0, kCent);
-	TFile * fChgY = par.CHARGED_DIR[0] && TMath::Abs(dY - 0.1) < 1e-6 ? TFile::Open(TString(par.CHARGED_DIR) + "/pi0_from_pip_pim.root") : nullptr;
 	out->cd();
 	TCanvas can("can2", "", 1200, 900);
 	const TString pdf = outdir + "/spectra.pdf";
@@ -757,9 +755,6 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 		// two extrapolations to unmeasured pt: shape of the generated (SMASH) spectrum [default] and the Boltzmann fit
 		TH1D * hdNdy = new TH1D(Form("hdNdy_c%d", c), ";y_{cm};dN/dy", par.N_Y_BINS, kYMin, kYMax);
 		TH1D * hdNdyB = new TH1D(Form("hdNdyBoltz_c%d", c), ";y_{cm};dN/dy (Boltzmann extrapolation)", par.N_Y_BINS, kYMin, kYMax);
-		TH1D * hdNdyC = new TH1D(Form("hdNdyChg_c%d", c), ";y_{cm};dN/dy (charged-pion p_{t} shape)", par.N_Y_BINS, kYMin, kYMax);
-		TFile * fChg = fChgY ? TFile::Open(Form("%s/pions_pt_%d0_%d0.root", par.CHARGED_DIR, c, c + 1)) : nullptr;
-		TH1 * hChgY = fChg ? (TH1 *) fChgY->Get(Form("dNdy_%d0_%d0", c, c + 1)) : nullptr;
 		out->cd();
 		TH1D * hT    = new TH1D(Form("hT_c%d", c), ";y_{cm};T_{B} [MeV]", par.N_Y_BINS, kYMin, kYMax);
 		TH1D * hBN   = new TH1D(Form("hBoltzN_c%d", c), ";y_{cm};dN/dy parameter (one slope)", par.N_Y_BINS, kYMin, kYMax);
@@ -791,19 +786,6 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 				const Double_t gAll = hGen->Integral(0, hGen->GetNbinsX() + 1, gy1, gy2, c + 1, c + 1);
 				if (gMeas > 0) { hdNdy->SetBinContent(iy, sum * gAll / gMeas); hdNdy->SetBinError(iy, TMath::Sqrt(sumErr2 + sumC[0] * sumC[0] + sumC[1] * sumC[1]) * gAll / gMeas); hExtr->SetBinContent(iy, 1 - gMeas / gAll);
 				                 for (Int_t k = 0; k < 2; k++) corrY[k][iy] = sumC[k] * gAll / gMeas; }
-			}
-			if (hChgY) { // charged pions in the pt bins measured for the pi0 / charged dN/dy of the same rapidity bin (y_cm bins of 0.1 from 0.05)
-				TH1 * ch = (TH1 *) fChg->Get(Form("hPtSpectra_CorrectedExpPi0_YBin%d", 8 + iy));
-				const Double_t all = hChgY->GetBinContent(hChgY->FindBin(kYMin + (iy - 0.5) * dY));
-				Double_t cMeas = 0, sC = 0, eC2 = 0;
-				if (ch) for (Int_t b = 1; b <= hPt->GetNbinsX(); b++) if (hPt->GetBinContent(b) > 0) {
-					const Int_t b1 = ch->FindBin(hPt->GetBinLowEdge(b) + 1e-3), b2 = ch->FindBin(hPt->GetBinLowEdge(b + 1) - 1e-3);
-					Bool_t ok = kTRUE;
-					for (Int_t k = b1; k <= b2; k++) if (ch->GetBinContent(k) <= 0) ok = kFALSE;
-					if (!ok) continue; // charged pions not measured there
-					cMeas += ch->Integral(b1, b2, "width"); sC += hPt->GetBinContent(b) * dPt; eC2 += TMath::Power(hPt->GetBinError(b) * dPt, 2);
-				}
-				if (cMeas > 0 && all > 0) { hdNdyC->SetBinContent(iy, sC * all / cMeas); hdNdyC->SetBinError(iy, TMath::Sqrt(eC2) * all / cMeas); }
 			}
 			guess = 2 * sum;
 			fB.SetParameters(guess, 80); fB.SetParErrors(std::vector<Double_t>{ 0.1 * guess, 10 }.data());
@@ -905,12 +887,11 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 		can.cd(1); hdNdy->SetMinimum(0); hdNdy->DrawCopy("e"); hdNdyB->SetLineColor(kRed); hdNdyB->DrawCopy("e same");
 		auto inYRange = [&](Double_t y) { return y > par.Y_FIT_MIN && y < par.Y_FIT_MAX; };
 		{ // 4pi: rapidity bins inside Y_FIT_MIN..Y_FIT_MAX scaled by the generated rapidity distribution [default]
-			Double_t sumY = 0, err2 = 0, gMeas = 0, sumB = 0, errB2 = 0, sumC = 0, errC2 = 0, cor[2] = { 0, 0 }; Bool_t allC = kTRUE;
+			Double_t sumY = 0, err2 = 0, gMeas = 0, sumB = 0, errB2 = 0, cor[2] = { 0, 0 };
 			for (Int_t b = 1; b <= hdNdy->GetNbinsX(); b++) if (hdNdy->GetBinContent(b) > 0 && inYRange(hdNdy->GetBinCenter(b))) {
 				sumY += hdNdy->GetBinContent(b) * dY; for (Int_t k = 0; k < 2; k++) cor[k] += corrY[k][b] * dY;
 				err2 += TMath::Power(hdNdy->GetBinError(b) * dY, 2) - TMath::Power(corrY[0][b] * dY, 2) - TMath::Power(corrY[1][b] * dY, 2);
 				sumB += hdNdyB->GetBinContent(b) * dY; errB2 += TMath::Power(hdNdyB->GetBinError(b) * dY, 2);
-				sumC += hdNdyC->GetBinContent(b) * dY; errC2 += TMath::Power(hdNdyC->GetBinError(b) * dY, 2); if (hdNdyC->GetBinContent(b) <= 0) allC = kFALSE;
 				gMeas += hGen->Integral(0, hGen->GetNbinsX() + 1, hGen->GetYaxis()->FindBin(kYMin + (b - 1) * dY + 1e-6), hGen->GetYaxis()->FindBin(kYMin + b * dY - 1e-6), c + 1, c + 1);
 			}
 			const Double_t gAll = hGen->Integral(0, hGen->GetNbinsX() + 1, 0, hGen->GetNbinsY() + 1, c + 1, c + 1);
@@ -928,8 +909,6 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 						hMultFitCorr->SetBinContent(c + 1, v); hMultFitCorr->SetBinError(c + 1, v * TMath::Hypot(hMultFit->GetBinError(c + 1) / hMultFit->GetBinContent(c + 1), ebm / bm));
 						printf("cent %d: one-slope extrapolation on the generated spectrum: extrapolated / true = %.4f +- %.4f; N(4pi) Boltzmann / bias = %.3f\n", c, bm, ebm, v); }
 				}
-				if (allC && sumC > 0) { hMultChg->SetBinContent(c + 1, sumC * gAll / gMeas); hMultChg->SetBinError(c + 1, TMath::Sqrt(errC2) * gAll / gMeas);
-					printf("cent %d: N(4pi) = %.3f with the charged-pion pt shape\n", c, sumC * gAll / gMeas); }
 				printf("cent %d: N(4pi) = %.3f +- %.3f (generated-shape extrapolation, %.0f%% of 4pi in the rapidity range used)\n", c, sumY * gAll / gMeas, hMult->GetBinError(c + 1), 100 * gMeas / gAll);
 				printf("cent %d: N(4pi) stat. error: uncorrelated %.3f, closure line %.3f, tag and probe %.3f (correlated over bins)\n", c, TMath::Sqrt(err2) * gAll / gMeas, cor[0] * gAll / gMeas, cor[1] * gAll / gMeas);
 			}
@@ -960,10 +939,10 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 		for (Int_t b = 1; b <= hdNdyBC->GetNbinsX(); b++) { const Double_t k = hBias->GetBinContent(b); if (k <= 0 || hdNdyB->GetBinContent(b) <= 0) continue;
 			hdNdyBC->SetBinContent(b, hdNdyB->GetBinContent(b) / k);
 			hdNdyBC->SetBinError(b, hdNdyBC->GetBinContent(b) * TMath::Hypot(hdNdyB->GetBinError(b) / hdNdyB->GetBinContent(b), hBias->GetBinError(b) / k)); }
-		hdNdy->Write(); hdNdyB->Write(); hdNdyBC->Write(); hT->Write(); hExtr->Write(); for (TH1D * x : { hBN, hBChi, hT1, hT2, hF2, hB2N, hB2Chi, hBias }) x->Write(); if (hChgY) hdNdyC->Write();
+		hdNdy->Write(); hdNdyB->Write(); hdNdyBC->Write(); hT->Write(); hExtr->Write(); for (TH1D * x : { hBN, hBChi, hT1, hT2, hF2, hB2N, hB2Chi, hBias }) x->Write();
 	}
 	can.SaveAs(pdf + "]");
-	hMult->Write(); hMultFit->Write(); hBiasMult->Write(); hMultFitCorr->Write(); if (fChgY) hMultChg->Write();
+	hMult->Write(); hMultFit->Write(); hBiasMult->Write(); hMultFitCorr->Write();
 	exp.hEvents->Write("hEvents_exp"); sim.hEvents->Write("hEvents_sim");
 	for (Int_t c = 0; c < kCent; c++) if (exp.mixCorr[c]) exp.mixCorr[c]->Write();
 	out->Close();

@@ -203,6 +203,7 @@ Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, I
 	const Bool_t isExperiment = mode != 0, leptonsOnly = mode == 2;
 
 	GlobalParameters par("../parameters.conf");
+	if (std::isnan(par.MIDRAPIDITY)) return 6;
 	HLoop  loop(kTRUE);// create HADES (needed if one wants to use gHades)
 	gHades->setBeamTimeID(HADES::kMar19);
 	Bool_t ret = kFALSE;

@@ -23,17 +23,20 @@
 #include <vector>
 #include <iostream>
 #include <sstream>
+#include <fstream>
+#include <string>
 
 const Int_t kC = 3;
 const char * cName[kC] = { "0-10%", "10-20%", "20-30%" };
-// data set (datasets/<ds>.conf, exported by common/paths.sh; defaults 1.58A GeV): label, beam energy, Glauber participants 0-10, 10-20, 20-30 %
-const TString kLabel = gSystem->Getenv("LABEL") ? gSystem->Getenv("LABEL") : "Ag+Ag 1.58A GeV";
-const TString kSimLabel = gSystem->Getenv("SIM_LABEL") ? gSystem->Getenv("SIM_LABEL") : "SMASH"; // reference simulation
-const Double_t kEbeam = gSystem->Getenv("EBEAM") ? atof(gSystem->Getenv("EBEAM")) : 1.58;
-Double_t envAPart(Int_t i, Double_t def) { std::istringstream in(gSystem->Getenv("APART") ? gSystem->Getenv("APART") : ""); Double_t v = def; for (Int_t k = 0; k <= i; k++) if (!(in >> v)) return def; return v; }
-const Double_t aPart[kC] = { envAPart(0, 160.9), envAPart(1, 114.5), envAPart(2, 81.1) }, eAPart[kC] = { 6.9, 6.2, 5.1 };
+// data set (datasets/<ds>.conf, exported by common/paths.sh): label, reference simulation, beam energy, Glauber participants
+TString envValue(const char * key) { const char * v = gSystem->Getenv(key); if (!v || !*v) { std::cerr << "PlotStyle: " << key << " not set (common/paths.sh)" << std::endl; gSystem->Exit(1); } return v; }
+Double_t envNumber(const char * key, Int_t i) { std::istringstream in(envValue(key).Data()); Double_t v = 0; for (Int_t k = 0; k <= i; k++) in >> v; return v; }
+const TString kLabel = envValue("LABEL");
+const TString kSimLabel = envValue("SIM_LABEL");
+const Double_t kEbeam = envValue("EBEAM").Atof();
+const Double_t aPart[kC] = { envNumber("NPART_GLAUBER", 0), envNumber("NPART_GLAUBER", 1), envNumber("NPART_GLAUBER", 2) };
+const Double_t eAPart[kC] = { envNumber("NPART_GLAUBER_ERR", 0), envNumber("NPART_GLAUBER_ERR", 1), envNumber("NPART_GLAUBER_ERR", 2) };
 const Double_t kMPi = 134.977;
-const Double_t kChg[kC] = { 11.8, 8.2, 5.9 }, kChgE[kC] = { 1.3, 0.9, 0.7 }; // (pi+ + pi-)/2, 4pi, 1.58A GeV data (preliminary, gen5): cross-check, drawn with a charged-pion dir
 Int_t colC(Int_t i) { const char * h[3] = { "#3f6fe6", "#ee5a45", "#26a326" }; return TColor::GetColor(h[i % 3]); }
 Int_t colPt(Int_t i) { const char * h[4] = { "#3f6fe6", "#ee5a45", "#26a326", "#9b4fd1" }; return TColor::GetColor(h[i % 4]); }
 Int_t colY(Int_t i) { const char * h[10] = { "#8c5a00", "#b8860b", "#d9a441", "#e6850e", "#f2b84b", "#c79a2e", "#f5c518", "#a0522d", "#cd853f", "#daa520" }; return TColor::GetColor(h[i % 10]); }

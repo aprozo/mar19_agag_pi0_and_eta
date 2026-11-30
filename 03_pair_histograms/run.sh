@@ -4,10 +4,11 @@
 #                                                 embedding, photon-efficiency ratio, data
 #   bash run.sh <ag158ag|ag123ag> eta              histograms of the injected eta sample (ETA_INJECTED)
 #   bash run.sh <ag158ag|ag123ag> submit <tag> <analysis dir> <tree list> <files/job> <merged file> [mode] [emb]
-#                                                 one batch production (mode missing|all|test): submit, wait, second
-#                                                 pass for failed jobs, merge
+#                                                 one batch production (mode missing (default)|all|test): submit, wait,
+#                                                 second pass for failed jobs, merge
 # Parameters: <analysis dir>/parameters.conf, frozen with a copy of its calibration dir; jobs write <analysis dir>/<tag>/.
-# Environment: RESOURCES (sbatch resources), SUBBASE (other submission area), JOBPREFIX (job-name prefix).
+# Outputs of a set: sim_<sample>.root per simulation sample, sim.root, sim_effref.root, emb.root, photonEffRatio.root, exp.root.
+# Environment: RESOURCES (sbatch resources), SUBMISSION_BASE (other submission area), JOBPREFIX (job-name prefix).
 usage="usage: bash run.sh <dataset> set <SET>
        bash run.sh <dataset> eta
        bash run.sh <dataset> submit <tag> <analysis dir> <tree list> <files/job> <merged file> [missing|all|test] [emb]"
@@ -31,10 +32,10 @@ submit_production() {
     echo "  submit $tag ($mode, $files_per_job files per job): $tree_list -> $output_dir"
     return
   fi
-  if [ ! -f $analysis_dir/parameters.conf ]; then echo "===> no $analysis_dir/parameters.conf"; exit 1; fi
-  if [ ! -s $tree_list ]; then echo "===> no input list $tree_list"; exit 1; fi
+  if [ ! -f $analysis_dir/parameters.conf ]; then echo "===> no $analysis_dir/parameters.conf"; return 1; fi
+  if [ ! -s $tree_list ]; then echo "===> no input list $tree_list"; return 1; fi
   if [ $mode = all ]; then rm -rf $output_dir; fi
-  export SUBMISSIONBASE=$SUBBASE/$tag
+  export SUBMISSIONBASE=$SUBMISSION_BASE/$tag
   # parameters and calibration dir frozen for these jobs
   mkdir -p $SUBMISSIONBASE
   local conf=$SUBMISSIONBASE/parameters.conf
@@ -65,12 +66,14 @@ submit_production() {
 # production <tag> <analysis dir> <tree list> <files/job> <merged file> [mode] [emb]: submit, wait, resubmit failed jobs
 #   once, wait, merge the job outputs into <merged file>
 production() {
-  local tag=$1 analysis_dir=$2 tree_list=$3 files_per_job=$4 merged_file=$5 mode=${6:-all} embedding=${7:-}
-  if [ -z "$DRY" ]; then build_program $step_dir photons_to_histograms $step_dir/defall.sh || exit 1; fi
-  submit_production $tag $analysis_dir $tree_list $files_per_job $mode "$embedding"
+  local tag=$1 analysis_dir=$2 tree_list=$3 files_per_job=$4 merged_file=$5 mode=${6:-missing} embedding=${7:-}
+  if [ -z "$DRY" ]; then
+    build_program $step_dir photons_to_histograms $step_dir/defall.sh || return 1
+  fi
+  submit_production $tag $analysis_dir $tree_list $files_per_job $mode "$embedding" || return 1
   wait_for_jobs ${JOBPREFIX}$tag
-  if [ $mode = test ]; then return; fi
-  submit_production $tag $analysis_dir $tree_list $files_per_job missing "$embedding"
+  if [ $mode = test ]; then return 0; fi
+  submit_production $tag $analysis_dir $tree_list $files_per_job missing "$embedding" || return 1
   wait_for_jobs ${JOBPREFIX}$tag
   merge_outputs $analysis_dir/$tag $merged_file
 }
@@ -78,82 +81,75 @@ production() {
 sim_files_per_job() {
   if [ $1 = gen23 ]; then echo $FILES_PER_JOB_SIM_GEN23; else echo $FILES_PER_JOB_SIM_OWN; fi
 }
-# write_sim_tree_lists: photon-tree list of every simulation sample ($WORK/trees_sim_<sample>.list), no lepton trees
-write_sim_tree_lists() {
-  local sample list
-  for sample in $SIMS; do
-    list=$LIST_SIM
-    if [ $sample = gen23 ]; then list=$LIST_SIM_MG; fi
-    run "grep -v _lep $list > $WORK/trees_sim_$sample.list"
-  done
+# sim_tree_list <sample>: photon-tree list of a simulation sample
+sim_tree_list() {
+  if [ $1 = gen23 ]; then echo $LIST_SIM_GEN23; else echo $LIST_SIM; fi
 }
-# simulation_histograms <set dir> <set> <samples>: one production per sample, then sim.root of all samples
+# simulation_histograms <set dir> <set> <samples>: one production per sample (sim_<sample>.root), then sim.root of all samples
 simulation_histograms() {
   local set_dir=$1 set_name=$2 samples=$3 sample merged_files=""
   for sample in $samples; do
-    RESOURCES="$SIM_RESOURCES" in_background production sim_${sample}_$set_name $set_dir $WORK/trees_sim_$sample.list \
-      $(sim_files_per_job $sample) $set_dir/sim_urqmd_$sample.root
-    merged_files+="$set_dir/sim_urqmd_$sample.root "
+    RESOURCES="$SIM_RESOURCES" in_background production sim_${sample}_$set_name $set_dir $(sim_tree_list $sample) \
+      $(sim_files_per_job $sample) $set_dir/sim_$sample.root all
+    merged_files+="$set_dir/sim_$sample.root "
   done
-  wait
+  wait_background || return 1
   in_container "hadd -f $set_dir/sim.root $merged_files > /dev/null 2>&1"
 }
-# efficiency_reference <set dir> <set> <samples>: simulation with the dead-cell masks of the embedding day (EFF_SIM_DAY)
+# efficiency_reference <set dir> <set> <samples>: simulation with the dead-cell masks of the embedding day (EMB_DAY)
 efficiency_reference() {
   local set_dir=$1 set_name=$2 samples=$3 sample merged_files=""
-  local embedding_day=$(parameter_value EFF_SIM_DAY)
+  local embedding_day=$(efficiency_reference_day)
   run "mkdir -p $set_dir/effref"
   local reference_conf=$set_dir/effref/parameters.conf
   run "{ grep -v '^QUALITY_DAY' $set_dir/parameters.conf; echo 'QUALITY_DAY $embedding_day'; } > $reference_conf"
   for sample in $samples; do
     RESOURCES="$SIM_RESOURCES" in_background production sim_${sample}_effref_$set_name $set_dir/effref \
-      $WORK/trees_sim_$sample.list \
-      $(sim_files_per_job $sample) $set_dir/effref/sim_${sample}_effref_$set_name.root
+      $(sim_tree_list $sample) \
+      $(sim_files_per_job $sample) $set_dir/effref/sim_${sample}_effref_$set_name.root all
     merged_files+="$set_dir/effref/sim_${sample}_effref_$set_name.root "
   done
-  wait
+  wait_background || return 1
   in_container "hadd -f $set_dir/sim_effref.root $merged_files > /dev/null 2>&1"
 }
 # set_histograms <SET>: simulation (by the cuts of the set), embedding -> photon-efficiency ratio -> data
 set_histograms() {
-  local set_name=$1 set_dir=$ANA/$1 samples=$SIMS
+  local set_name=$1 set_dir=$ANA/$1 samples=$SIM_SAMPLES
   local tag=$(echo $set_name | sed 's/^REF$/ref/')
   if [ $set_name = REF ]; then
     write_parameters $set_dir REF
   else
     write_parameters $set_dir $set_name "$(set_lines $set_name)"
   fi
-  write_sim_tree_lists
-  run "grep -v _lep $LIST_EMB > $WORK/trees_emb.list"
-  in_background production emb_$tag $set_dir $WORK/trees_emb.list $FILES_PER_JOB_EMB $set_dir/emb.root all emb
+  in_background production emb_$tag $set_dir $LIST_EMB $FILES_PER_JOB_EMB $set_dir/emb.root all emb
   if [ $set_name != REF ] && set_has $set_name "$EVENT_CUT_KEYS" && ! set_has $set_name "$SIM_CUT_KEYS"; then
     # event cuts: simulation of REF
     local file
-    for file in sim.root sim_effref.root $(for sample in $SIMS; do echo sim_urqmd_$sample.root; done); do
+    for file in sim.root sim_effref.root $(for sample in $SIM_SAMPLES; do echo sim_$sample.root; done); do
       run "ln -sf $ANA/REF/$file $set_dir/$file"
     done
   else
-    # track-angle veto: only the sample with track angles (TRKANG_SIM), if one is named
-    if [ $set_name != REF ] && set_has $set_name TRACK_ANGLE_MIN && [ -n "$TRKANG_SIM" ]; then samples=$TRKANG_SIM; fi
+    # track-angle veto: only the sample with track angles (TRACK_ANGLE_SIM), if one is named
+    if [ $set_name != REF ] && set_has $set_name TRACK_ANGLE_MIN && [ -n "$TRACK_ANGLE_SIM" ]; then samples=$TRACK_ANGLE_SIM; fi
     in_background simulation_histograms $set_dir $tag "$samples"
     in_background efficiency_reference $set_dir $tag "$samples"
   fi
-  wait
-  run_macro $step_dir/effRatio.C $set_dir/effRatio.log $set_dir/emb.root $set_dir/sim_effref.root \
-    $set_dir/photonEffRatio.root
+  wait_background || return 1
+  MACRO_OUTPUT=$set_dir/photonEffRatio.root run_macro $step_dir/effRatio.C $set_dir/effRatio.log $set_dir/emb.root \
+    $set_dir/sim_effref.root $set_dir/photonEffRatio.root || return 1
   production data_$tag $set_dir $LIST_EXP $FILES_PER_JOB_DATA $set_dir/exp.root missing
 }
 
 case $command in
   set)
     [ $# -ge 1 ] || { echo "$usage"; exit 1; }
-    set_histograms $1 ;;
+    set_histograms $1 || exit 1 ;;
   eta)
     write_parameters $ANA/simeta REF
-    RESOURCES="$SIM_RESOURCES" production sim_eta $ANA/simeta $LIST_SIM_ETA $FILES_PER_JOB_ETA $ANA/simeta/sim.root ;;
+    RESOURCES="$SIM_RESOURCES" production sim_eta $ANA/simeta $LIST_SIM_ETA $FILES_PER_JOB_ETA $ANA/simeta/sim.root all || exit 1 ;;
   submit)
     [ $# -ge 5 ] || { echo "$usage"; exit 1; }
-    production "$@" ;;
+    production "$@" || exit 1 ;;
   *)
     echo "$usage"; exit 1 ;;
 esac

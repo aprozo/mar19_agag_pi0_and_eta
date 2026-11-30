@@ -1,9 +1,10 @@
 // Thermal eta -> gamma gamma in Pluto event format for HGeant, vertex of each event from the vertex file of the matching
 // UrQMD/SMASH HGeant file (merged at the DST level).
-//   root -l -b -q 'gen_eta.C("vertex.root","out.evt",nEta,T,sigmaY,yMid,seed,nEvents)'
+//   root -l -b -q 'gen_eta.C("vertex.root","out.evt",nEta,T,sigmaY,yMid,yHeader,seed,nEvents)'      (values: ETA_GEN_* of datasets/<ds>.conf)
+// yMid: y_cm of the eta distribution; yHeader: mid-rapidity written into the event header.
 // d2N/(mt dmt dy) ~ mt exp(-mt cosh(y)/T), y_cm Gaussian (sigmaY); both photons tagged: source 600 + eta index, parent 17.
-void gen_eta(const char * vtxFile, const char * outFile, Int_t nEta = 3, Double_t T = 0.080, Double_t sigY = 0.34, Double_t yMid = 0.741,
-             Int_t seed = 1, Int_t nEv = -1)
+void gen_eta(const char * vtxFile, const char * outFile, Int_t nEta, Double_t T, Double_t sigY, Double_t yMid, Double_t yHeader,
+             Int_t seed, Int_t nEv)
 {
 	const Double_t m = 0.547862;
 	TFile * fv = TFile::Open(vtxFile);
@@ -14,7 +15,7 @@ void gen_eta(const char * vtxFile, const char * outFile, Int_t nEta = 3, Double_
 	FILE * o = fopen(outFile, "w");
 	for (Int_t ev = 0; ev < n; ev++) {
 		vt->GetEntry(ev);
-		fprintf(o, " %d %d 0.742432 0.000000 -14\n", ev + 1, 2 * nEta);
+		fprintf(o, " %d %d %f 0.000000 -14\n", ev + 1, 2 * nEta, yHeader);
 		for (Int_t k = 0; k < nEta; k++) {
 			const Double_t y = rnd.Gaus(0, sigY), tb = T / TMath::CosH(y);
 			// x = mt - m from (m + x)^2 exp(-x/tb): mixture of Gamma(1), Gamma(2), Gamma(3)

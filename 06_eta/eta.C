@@ -166,6 +166,7 @@ void eta(TString expFile, TString simFile, TString outdir = ".", Int_t order = 3
 	gStyle->SetOptStat(0); gStyle->SetOptTitle(0);
 	gSystem->mkdir(outdir, kTRUE);
 	gOrder = order; gFit[0] = fitLo; gFit[1] = fitHi;
+	if (!gSystem->Getenv("MIDRAPIDITY")) { std::cerr << "eta: MIDRAPIDITY not set (common/paths.sh)" << std::endl; gSystem->Exit(1); }
 	TFile * fe = TFile::Open(expFile), * fs = TFile::Open(simFile);
 	if (!fe || !fs || !fe->Get("sameEta_c0") || !fs->Get("trueEtaEta_c0")) { std::cerr << "eta: histograms missing" << std::endl; return; }
 	TFile * fy = TFile::Open(outdir + "/yields.root"); // pi0 yields and beta-cut efficiencies of the same set
@@ -208,10 +209,6 @@ void eta(TString expFile, TString simFile, TString outdir = ".", Int_t order = 3
 	printf("data 0-30%%: N_eta = %.0f +- %.0f (%.1f sigma), peak %.1f +- %.1f MeV (shift %+.1f), width scale %.2f +- %.2f, chi2/ndf = %.1f/%d\n",
 	       rAll.N, rAll.eN, rAll.N / rAll.eN, shAll.mu + rAll.delta, rAll.eDelta, rAll.delta, rAll.w, rAll.eW, rAll.chi2, rAll.ndf);
 	Double_t delta = rAll.delta; const Double_t wScale = rAll.w;
-	if (gSystem->Getenv("ETA_SHIFT")) { // fixed peak shift
-		delta = atof(gSystem->Getenv("ETA_SHIFT")); rAll = fitEta(sAll, mAll, shAll, delta, wScale, kFALSE, "allFixed");
-		printf("shift fixed to %+.1f MeV (ETA_SHIFT): N_eta = %.0f +- %.0f (%.1f sigma), chi2/ndf = %.1f/%d\n", delta, rAll.N, rAll.eN, rAll.N / rAll.eN, rAll.chi2, rAll.ndf);
-	}
 	// closure: the same fit on the simulation
 	{
 		TH1D * ss = project(fs, "same", all, "ssAll"), * sm = project(fs, "mix", all, "smAll");
@@ -248,7 +245,7 @@ void eta(TString expFile, TString simFile, TString outdir = ".", Int_t order = 3
 				rS[e] = sw > 0 ? swr / sw : 1; eS[e] = sw > 0 ? 1 / TMath::Sqrt(sw) : 0; } }
 		Double_t sumS = 0;
 		TRandom3 rnd(1);
-		const Double_t thr = axE->GetBinLowEdge(gE), yMid = gSystem->Getenv("MIDRAPIDITY") ? atof(gSystem->Getenv("MIDRAPIDITY")) : 0.822; // y_cm shift (paths.sh)
+		const Double_t thr = axE->GetBinLowEdge(gE), yMid = atof(gSystem->Getenv("MIDRAPIDITY")); // y_cm shift (datasets/<ds>.conf, checked at the start)
 		TH2D * hG = (TH2D *) hGen->Project3D("yx"); // (pt, y), all centralities
 		Double_t sum = 0, sumE2 = 0, n = 0;
 		for (Int_t i = 0; i < 400000; i++) {

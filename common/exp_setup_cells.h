@@ -4,21 +4,6 @@
 
 // stable cell sector 4 cell 48
 
-
-// exclude days
-Bool_t isGoodBeamTime(const Float_t & beamtime){
-	if(beamtime >=68.1 && beamtime <68.2) return kFALSE;
-	if(beamtime >=69.1 && beamtime <69.6) return kFALSE;
-	if(beamtime >=70.3 && beamtime <70.4) return kFALSE;
-	if(beamtime >=70.6 && beamtime <72.6) return kFALSE;
-	if(beamtime >=73.5 && beamtime <73.6) return kFALSE;
-	if(beamtime >=80.1 && beamtime <80.5) return kFALSE;
-	if(beamtime >=82.5 && beamtime <85.6) return kFALSE;
-	if(beamtime >=85.8 && beamtime <86.4) return kFALSE;
-	return kTRUE;
-}
-
-
 #include <map>
 #include <vector>
 /* {                        0,   1,   2,   3,   4,

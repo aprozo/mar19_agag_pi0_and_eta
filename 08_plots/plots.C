@@ -197,6 +197,9 @@ void spectra(TFile * fs, TFile * fy, TFile * fsim)
 	// multiplicity per participant vs A_part: N(4pi) and measured range
 	{
 		TH1 * m = (TH1 *) fs->Get("hMult"), * ms = (TH1 *) fs->Get("hMult_sys"), * v = (TH1 *) fs->Get("hVis"), * vs = (TH1 *) fs->Get("hVis_sys");
+		Double_t chg[kC][2] = {}; // charged pions, 4pi: value, error (cross-check)
+		if (gChg != "") { std::ifstream in((gChg + "/multiplicity_4pi.txt").Data()); std::string line; Int_t i = 0;
+			while (i < kC && std::getline(in, line)) if (!line.empty() && line[0] != '#') { std::istringstream is(line); is >> chg[i][0] >> chg[i][1]; i++; } }
 		TCanvas c("cM", "", 1400, 600); c.Divide(2, 1);
 		for (Int_t k = 0; k < 2; k++) {
 			c.cd(k + 1); pad(0.17, 0.13);
@@ -208,7 +211,7 @@ void spectra(TFile * fs, TFile * fy, TFile * fsim)
 				const Double_t y = h->GetBinContent(i + 1) / aPart[i], ey = h->GetBinError(i + 1) / aPart[i], es = hs->GetBinError(i + 1) / aPart[i];
 				g->SetPoint(i, aPart[i], y); g->SetPointError(i, eAPart[i], ey); box(aPart[i], y, 2.5, es, colC(i), kTRUE);
 				printf("%s %s: N = %.4f +- %.4f +- %.4f, N/A_part = %.5f +- %.5f +- %.5f\n", k ? "measured range" : "4pi", cName[i], h->GetBinContent(i + 1), h->GetBinError(i + 1), hs->GetBinError(i + 1), y, ey, es);
-				if (k == 0 && gChg != "") { gc->SetPoint(gc->GetN(), aPart[i] + 2, kChg[i] / aPart[i]); gc->SetPointError(gc->GetN() - 1, 0, kChgE[i] / aPart[i]); }
+				if (k == 0 && gChg != "") { gc->SetPoint(gc->GetN(), aPart[i] + 2, chg[i][0] / aPart[i]); gc->SetPointError(gc->GetN() - 1, 0, chg[i][1] / aPart[i]); }
 			}
 			stg(g, kBlack, 20, 1.3); g->Draw("p same");
 			for (Int_t i = 0; i < kC; i++) { TGraphErrors * gi = new TGraphErrors(1); gi->SetPoint(0, aPart[i], h->GetBinContent(i + 1) / aPart[i]); gi->SetPointError(0, 0, 0); stg(gi, colC(i), 20, 1.3); gi->Draw("p same"); }

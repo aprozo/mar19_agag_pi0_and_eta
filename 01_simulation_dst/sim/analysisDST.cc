@@ -1,4 +1,4 @@
-// Sim DST with the data ECAL cluster settings (SIM_REFID, EMC_DEFAULT_CLUSTER, EMC_CELL_CUT from the environment):
+// Sim DST with the data ECAL cluster settings (SIM_REFID, SIM_PARAM_FILE of datasets/<ds>.conf from the environment):
 //   analysisDST <HGeant input[,input2]> <outdir> [nevents] [startevent]
 //#define FWDET 1
 
@@ -98,7 +98,8 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     printf("Setting configuration...+++\n");
 
     HRuntimeDb *rtdb = gHades -> getRuntimeDb();
-    Int_t refId = gSystem->Getenv("SIM_REFID") ? atoi(gSystem->Getenv("SIM_REFID")) : 16000; // 16000 3200A (1.58AGeV), 16001 2500A (1.23AGeV)
+    if (!gSystem->Getenv("SIM_REFID") || !gSystem->Getenv("SIM_PARAM_FILE")) { cerr << "SIM_REFID, SIM_PARAM_FILE not set" << endl; return 1; }
+    Int_t refId = atoi(gSystem->Getenv("SIM_REFID")); // 16000 3200A (1.58AGeV), 16001 2500A (1.23AGeV)
     //Int_t refId = 16001; // mar19 mediumfield; (2500A, 1.23AGeV)
     //Int_t refId = 16002; // mar19 lowfield;  (200A , 1.23AGeV)
     Bool_t HighMult = kTRUE;  // kTRUE : ag1650ag,ag4500ag , kFALSE : pp,pAg
@@ -118,7 +119,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     TString outFileSuffix = "_dst_" + beamtime + ".root";
 
     TString asciiParFile = "./params/Geometry_MAR19SIM_v4.txt";
-    TString rootParFile  = "/lustre/hades/user/hadesdst/sub/mar19/sim/ag1580ag/gen6/bmax8.6/no_enhancement_gcalor/dst/allParam_mar19_sim_run_16000_gen6_16072026.root";
+    TString rootParFile  = gSystem->Getenv("SIM_PARAM_FILE");
     //TString rootParFile  = "";
     TString paramSource  = "root"; // root, ascii, oracle
     //TString paramSource  = "ascii,oracle"; // root, ascii, oracle
@@ -379,14 +380,13 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     HTask *rpcTasks           = rpcTaskSet         ->make("simulation");
     HTask *emcTasks           = emcTaskSet         ->make("simulation");
     // ECAL cluster finder as in the gen6 data production (sim used the defaults: +-0.6 ns, no cell cut, 3 sigma RPC time)
-    // EMC_DEFAULT_CLUSTER=1: keep the hydra defaults (reference sample)
-    if (!gSystem->Getenv("EMC_DEFAULT_CLUSTER") || !*gSystem->Getenv("EMC_DEFAULT_CLUSTER")) { // empty = not set
+    {
 	HEmcClusterF* clFinder = (HEmcClusterF*) emcTasks->getTask("emc.clusf");
 	clFinder->setRpcMatchingParDThDPh(3.6);
 	clFinder->setRpcMatchingParDTheta(0.2,1.1);
 	clFinder->setRpcMatchParDTimeInNs(0.,2.);
 	clFinder->setClFnParamDTimeWindow(-2.,2.);
-	clFinder->setCellEnergyCut(gSystem->Getenv("EMC_CELL_CUT") && *gSystem->Getenv("EMC_CELL_CUT") ? atof(gSystem->Getenv("EMC_CELL_CUT")) : 10.); // data: 10 MeV; EMC_CELL_CUT: data-like real threshold test
+	clFinder->setCellEnergyCut(10.); // data: 10 MeV
     }
     HTask *mdcTasks           = mdcTaskSet         ->make("rtdb","");
 

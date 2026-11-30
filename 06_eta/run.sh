@@ -18,14 +18,14 @@ reference=$ANA/REF
 
 case $what in
   flow)
-    run_macro $step_dir/etaFlow.C $reference/etaFlow.log $reference/exp.root $reference/sim.root \
-      $reference/eta.root $reference ;;
+    MACRO_OUTPUT=$reference/etaFlow.root run_macro $step_dir/etaFlow.C $reference/etaFlow.log $reference/exp.root \
+      $reference/sim.root $reference/eta.root $reference || exit 1 ;;
   variations)
     # <polynomial order> <fit range low> <high> <photon threshold bin> <tag> [first last rapidity bin]
     while read -r order fit_low fit_high threshold tag first_y last_y; do
-      MACRO_TIMEOUT=$eta_timeout run_macro $step_dir/eta.C $reference/eta$tag.log \
+      MACRO_TIMEOUT=$eta_timeout MACRO_OUTPUT=$reference/eta$tag.root run_macro $step_dir/eta.C $reference/eta$tag.log \
         $reference/exp.root $reference/sim.root $reference \
-        $order $fit_low $fit_high $threshold $tag 0 ${first_y:-1} ${last_y:-5}
+        $order $fit_low $fit_high $threshold $tag 0 ${first_y:-1} ${last_y:-5} || exit 1
     done <<'VARIATIONS'
 2 340 860 0 _FIT_1
 4 340 860 0 _FIT_2
@@ -45,15 +45,15 @@ VARIATIONS
   injected)
     if [ "$ETA_INJECTED" != 1 ]; then echo "no injected eta sample for $DATASET (ETA_INJECTED)"; exit 0; fi
     read beta_correction beta_correction_error <<< "$ETA_BETA_CORR"
-    run_macro $step_dir/etaInjected.C $ANA/eta_injected.log $ANA $ANA/simeta/sim.root $ANA/eta_injected \
-      $beta_correction $beta_correction_error ${ETA_PT_MAX:-1000000000}
+    MACRO_OUTPUT=$ANA/eta_injected/etaResult.txt run_macro $step_dir/etaInjected.C $ANA/eta_injected.log $ANA \
+      $ANA/simeta/sim.root $ANA/eta_injected $beta_correction $beta_correction_error $ETA_PT_MAX || exit 1
     show_log $ANA/eta_injected/etaResult.txt "RESULT" ;;
   sim_*)
-    MACRO_TIMEOUT=$eta_timeout run_macro $step_dir/eta.C $ANA/$what/eta.log \
-      $reference/exp.root $reference/sim_urqmd_${what#sim_}.root $ANA/$what ;;
+    MACRO_TIMEOUT=$eta_timeout MACRO_OUTPUT=$ANA/$what/eta.root run_macro $step_dir/eta.C $ANA/$what/eta.log \
+      $reference/exp.root $reference/sim_${what#sim_}.root $ANA/$what || exit 1 ;;
   *)
     if [ $what != REF ] && ! set_needs_histograms $what; then echo "$what: no own histograms, eta of REF"; exit 0; fi
-    MACRO_TIMEOUT=$eta_timeout run_macro $step_dir/eta.C $ANA/$what/eta.log \
-      $ANA/$what/exp.root $ANA/$what/sim.root $ANA/$what
+    MACRO_TIMEOUT=$eta_timeout MACRO_OUTPUT=$ANA/$what/eta.root run_macro $step_dir/eta.C $ANA/$what/eta.log \
+      $ANA/$what/exp.root $ANA/$what/sim.root $ANA/$what || exit 1
     if [ $what = REF ]; then show_log $reference/eta.log "^0-30%  \|eta/pi0\|peak"; fi ;;
 esac

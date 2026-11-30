@@ -4,10 +4,11 @@
 // Yields: relative to REF bin by bin; flow: absolute differences (v_n crosses zero). Sets with another binning are compared
 // only for quantities whose binning is unchanged. The flow extraction methods form one more group.
 // Output <ana dir>/systematics.root: <hist> (statistical errors), <hist>_sys (systematic errors), <hist>_sys_<GROUP> (contribution).
-// Barlow: d^2 -> max(d^2 - |sigma_var^2 - sigma_ref^2|, 0) per bin (SYS_BARLOW=0: off). Sets: SYS_SETS.
+// Barlow: d^2 -> max(d^2 - |sigma_var^2 - sigma_ref^2|, 0) per bin. Sets: SYS_SETS.
 // N(4pi): analysis groups enter as the yield ratio in the common box (150-800 MeV/c, 0.15 < y_cm < 0.65, REF bins measured in all,
-// any binning; Barlow with bin errors + closure line + tag and probe); extrapolation groups (kExtrap) as 4pi ratios; METHOD: SYS_EXTRAP = "spread" or a relative value, SYS_CENTRAL = urqmd (generated SMASH shape; option name kept).
-// spread: one-slope Boltzmann extrapolation divided by its bias on the generated spectrum (hMultFitCorr, hdNdyBoltzCorr_c), Barlow.
+// any binning; Barlow with bin errors + closure line + tag and probe); extrapolation groups (kExtrap) as 4pi ratios.
+// METHOD: one-slope Boltzmann extrapolation divided by its bias on the generated spectrum (hMultFitCorr, hdNdyBoltzCorr_c), Barlow;
+// central value: generated (SMASH) shape below 150 MeV/c.
 // hVis (measured range) gets the analysis groups only.
 #include "TFile.h"
 #include "TH1.h"
@@ -30,8 +31,7 @@ Bool_t inChain(const TString & s) { const char * e = gSystem->Getenv("SYS_SETS")
 TString gAna;
 TString altRef(const TString & s) { return s.BeginsWith("TRKANG") && !gSystem->AccessPathName(gAna + "/sim_gen23") ? "sim_gen23" : ""; }
 const std::vector<TString> kExtrap = { "YRANGE" }; // change only the extrapolation (rapidity fit range)
-const Double_t kPtLo =gSystem->Getenv("SYS_PTLO") ? atof(gSystem->Getenv("SYS_PTLO")) : 150.; // lower pt edge of the common bins
-const Bool_t kBarlow = !gSystem->Getenv("SYS_BARLOW") || TString(gSystem->Getenv("SYS_BARLOW")) != "0";
+const Double_t kPtLo = 150.; // lower pt edge of the common bins [MeV/c]
 
 Bool_t sameBinning(TH1 * a, TH1 * b) {
 	return a && b && a->GetNbinsX() == b->GetNbinsX() && a->GetNbinsY() == b->GetNbinsY() &&
@@ -62,7 +62,7 @@ void evaluate(const TString & dir, const TString & file, const TString & name, T
 			Double_t sum2 = 0; Int_t n = 0; // r.m.s. deviation of the variations from the reference (variations to both sides do not cancel)
 			for (TH1 * v : vars) if (v->GetBinContent(b) != 0 || v->GetBinError(b) != 0) { // bin measured in the variation
 				Double_t d2 = TMath::Power(v->GetBinContent(b) - r, 2);
-				if (kBarlow && (g != "METHOD" || barlowExtra)) d2 =TMath::Max(d2 - TMath::Abs(TMath::Power(v->GetBinError(b), 2) - TMath::Power(ref->GetBinError(b), 2)), 0.);
+				if (g != "METHOD" || barlowExtra) d2 =TMath::Max(d2 - TMath::Abs(TMath::Power(v->GetBinError(b), 2) - TMath::Power(ref->GetBinError(b), 2)), 0.);
 				sum2 += d2; n++; }
 			if (!n) continue;
 			const Double_t d = TMath::Sqrt(sum2 / n);
@@ -101,8 +101,7 @@ void multSys(const TString & dir, TFile * out)
 {
 	TFile * fr = TFile::Open(dir + "/REF/yields.root");
 	TH1 * mref = (TH1 *) fr->Get("hMult");
-	const TString central = gSystem->Getenv("SYS_CENTRAL") ? gSystem->Getenv("SYS_CENTRAL") : "urqmd", ex = gSystem->Getenv("SYS_EXTRAP") ? gSystem->Getenv("SYS_EXTRAP") : "spread";
-	TH1 * mc = central == "charged" ? (TH1 *) fr->Get("hMultChg") : mref;
+	TH1 * mc = mref;
 	// yield ratio to the reference fref (REF or altRef, REF binning) and its uncorrelated error in the common box (bins measured in REF, fref and
 	// the variation); variation bins integrated over each REF bin by area overlap. Errors: bin errors + closure line and tag and probe
 	// (correlated over bins, linear sum); Barlow: |sigma_var^2 - sigma_ref^2|
@@ -140,29 +139,28 @@ void multSys(const TString & dir, TFile * out)
 		for (Int_t c = 0; c < 3; c++) { Double_t s2 = 0; Int_t n = 0;
 			for (auto & s : g.second) { TFile * fv = TFile::Open(dir + "/" + s + "/yields.root"); if (!fv) continue; Double_t r, e, d2;
 				TFile * fa = altRef(s) != "" ? TFile::Open(dir + "/" + altRef(s) + "/yields.root") : nullptr;
-				if (!extrap && (common(fv, fa ? fa : fr, c, r, e) || (fa && common(fv, fr, c, r, e)))) d2 = TMath::Power(r - 1, 2) - (kBarlow ? e * e : 0);
+				if (!extrap && (common(fv, fa ? fa : fr, c, r, e) || (fa && common(fv, fr, c, r, e)))) d2 = TMath::Power(r - 1, 2) - e * e;
 				else { TH1 * v = (TH1 *) fv->Get("hMult"); if (!v) { delete fv; delete fa; continue; } d2 = TMath::Power(v->GetBinContent(c + 1) / mref->GetBinContent(c + 1) - 1, 2); }
 				s2 += TMath::Max(d2, 0.); n++; delete fv; delete fa; }
 			if (!n) continue; hg->SetBinContent(c + 1, TMath::Sqrt(s2 / n)); tot2[c] += s2 / n; if (!extrap) vis2[c] += s2 / n; any = kTRUE; }
 		if (any) { out->cd(); hg->Write(); printf("  %-12s %.1f%% %.1f%% %.1f%%\n", g.first.Data(), 100 * hg->GetBinContent(1), 100 * hg->GetBinContent(2), 100 * hg->GetBinContent(3)); }
 	}
 	out->cd(); TH1 * hm = (TH1 *) mc->Clone("hMult_sys_METHOD"); hm->Reset();
-	// spread: Boltzmann pt extrapolation divided by its bias on the generated spectrum (hMultFitCorr, yields.C) vs the central value,
+	// Boltzmann pt extrapolation divided by its bias on the generated spectrum (hMultFitCorr, yields.C) vs the central value,
 	// Barlow with both statistical errors; without the bias correction ("uncorrected") for reference only
 	TH1 * mfc = (TH1 *) fr->Get("hMultFitCorr"), * mf = (TH1 *) fr->Get("hMultFit");
 	out->cd(); TH1 * hmu = (TH1 *) mc->Clone("hMultMETHODuncorrected"); hmu->Reset();
 	for (Int_t c = 0; c < 3; c++) { Double_t d = 0;
-		if (ex == "spread") { Double_t s2 = 0; Int_t n = 0; for (const char * a : { "hMult", "hMultFit" }) /* charged-pion shape (hMultChg): cross-check only, not an input */ { TH1 * v = (TH1 *) fr->Get(a); if (!v || TString(a) == (central == "charged" ? "hMultChg" : "hMult")) continue; s2 += TMath::Power(v->GetBinContent(c + 1) / mc->GetBinContent(c + 1) - 1, 2); n++; } d = TMath::Sqrt(s2 / TMath::Max(n, 1));
-			hmu->SetBinContent(c + 1, d);
-			if (mfc && mfc->GetBinContent(c + 1) > 0 && central != "charged") { const Double_t m = mc->GetBinContent(c + 1), v = mfc->GetBinContent(c + 1);
-				Double_t d2 = TMath::Power(v / m - 1, 2); if (kBarlow) d2 -= TMath::Abs(TMath::Power(mfc->GetBinError(c + 1), 2) - TMath::Power(mc->GetBinError(c + 1), 2)) / (m * m);
-				d = TMath::Sqrt(TMath::Max(d2, 0.));
-				printf("  METHOD %d0-%d0%%: Boltzmann / bias %.3f (bias %.4f), central %.3f: deviation %.1f%%, after Barlow %.1f%%; uncorrected (Boltzmann %.3f) %.1f%%\n", c, c + 1, v,
-				       mf && mf->GetBinContent(c + 1) > 0 ? mf->GetBinContent(c + 1) / v : 0., m, 100 * TMath::Abs(v / m - 1), 100 * d, mf ? mf->GetBinContent(c + 1) : 0., 100 * hmu->GetBinContent(c + 1)); } }
-		else d = ex.Atof();
+		if (mf) d = TMath::Sqrt(TMath::Power(mf->GetBinContent(c + 1) / mc->GetBinContent(c + 1) - 1, 2));
+		hmu->SetBinContent(c + 1, d);
+		if (mfc && mfc->GetBinContent(c + 1) > 0) { const Double_t m = mc->GetBinContent(c + 1), v = mfc->GetBinContent(c + 1);
+			const Double_t d2 = TMath::Power(v / m - 1, 2) - TMath::Abs(TMath::Power(mfc->GetBinError(c + 1), 2) - TMath::Power(mc->GetBinError(c + 1), 2)) / (m * m);
+			d = TMath::Sqrt(TMath::Max(d2, 0.));
+			printf("  METHOD %d0-%d0%%: Boltzmann / bias %.3f (bias %.4f), central %.3f: deviation %.1f%%, after Barlow %.1f%%; uncorrected (Boltzmann %.3f) %.1f%%\n", c, c + 1, v,
+			       mf && mf->GetBinContent(c + 1) > 0 ? mf->GetBinContent(c + 1) / v : 0., m, 100 * TMath::Abs(v / m - 1), 100 * d, mf ? mf->GetBinContent(c + 1) : 0., 100 * hmu->GetBinContent(c + 1)); }
 		hm->SetBinContent(c + 1, d); tot2[c] += d * d; }
 	printf("  %-12s %.1f%% %.1f%% %.1f%%   (reference only, not in the total)\n", "METHOD uncorrected", 100 * hmu->GetBinContent(1), 100 * hmu->GetBinContent(2), 100 * hmu->GetBinContent(3));
-	hm->Write(); hmu->Write(); printf("  %-12s %.1f%% %.1f%% %.1f%%   (central value: %s shape below 150 MeV/c; extrapolation: %s)\n", "METHOD", 100 * hm->GetBinContent(1), 100 * hm->GetBinContent(2), 100 * hm->GetBinContent(3), central.Data(), ex.Data());
+	hm->Write(); hmu->Write(); printf("  %-12s %.1f%% %.1f%% %.1f%%   (central value: generated shape below 150 MeV/c; Boltzmann / bias)\n", "METHOD", 100 * hm->GetBinContent(1), 100 * hm->GetBinContent(2), 100 * hm->GetBinContent(3));
 	for (Int_t c = 0; c < 3; c++) sys->SetBinError(c + 1, mc->GetBinContent(c + 1) * TMath::Sqrt(tot2[c]));
 	printf("  total        %.1f%% %.1f%% %.1f%%   (analysis groups only: %.1f%% %.1f%% %.1f%%)\n", 100 * TMath::Sqrt(tot2[0]), 100 * TMath::Sqrt(tot2[1]), 100 * TMath::Sqrt(tot2[2]),
 	       100 * TMath::Sqrt(vis2[0]), 100 * TMath::Sqrt(vis2[1]), 100 * TMath::Sqrt(vis2[2]));
@@ -200,7 +198,7 @@ void systematics(TString dir)
 			TFile * fr = TFile::Open(dir + "/REF/yields.root");
 			TH1 * hd = fr ? (TH1 *) fr->Get(Form("hdNdy_c%d", c)) : nullptr, * hb = fr ? (TH1 *) fr->Get(Form("hdNdyBoltz_c%d", c)) : nullptr;
 			const Bool_t corr = fr && fr->Get(Form("hdNdyBoltzCorr_c%d", c));
-			evaluate(dir, "yields.root", Form("hdNdy_c%d", c), out, kFALSE, { Form(corr ? "hdNdyBoltzCorr_c%d" : "hdNdyBoltz_c%d", c) }, kFALSE, corr); // charged-pion pt shape (hdNdyChg): cross-check only
+			evaluate(dir, "yields.root", Form("hdNdy_c%d", c), out, kFALSE, { Form(corr ? "hdNdyBoltzCorr_c%d" : "hdNdyBoltz_c%d", c) }, kFALSE, corr);
 			if (hd && hb) { out->cd(); TH1 * u = (TH1 *) hd->Clone(Form("hdNdy_c%d_METHODuncorrected", c)); u->Reset();
 				for (Int_t b = 1; b <= hd->GetNbinsX(); b++) if (hd->GetBinContent(b) > 0 && hb->GetBinContent(b) > 0) u->SetBinContent(b, TMath::Abs(hb->GetBinContent(b) / hd->GetBinContent(b) - 1));
 				u->Write(); }

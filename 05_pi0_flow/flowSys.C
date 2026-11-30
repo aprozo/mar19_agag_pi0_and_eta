@@ -18,6 +18,8 @@
 const std::set<TString> kCutGroups = { "BETA", "RPCTIME", "RPCXY", "ENERGY", "ANGLE", "CLUSTERSIZE", "TRKANG", "CELL" };
 
 struct Q { TString name; Bool_t smooth; };
+// SYS_SETS (environment, run_analysis.sh): the variation sets of the chain; unset: every <GROUP>_<n> file
+Bool_t inChain(const TString & s) { const char * e = gSystem->Getenv("SYS_SETS"); return !e || (" " + TString(e) + " ").Contains(" " + s + " "); }
 
 Double_t slope(TH1D * h, Double_t & e) { TGraphErrors g; for (Int_t b = 1; b <= h->GetNbinsX(); b++) if (h->GetBinError(b) > 0) { g.SetPoint(g.GetN(), h->GetBinCenter(b), h->GetBinContent(b)); g.SetPointError(g.GetN() - 1, 0, h->GetBinError(b)); }
 	TF1 f("fs", "pol1", 0, 1); if (g.GetN() < 3 || Int_t(g.Fit(&f, "QN"))) { e = 0; return 0; } e = f.GetParError(1); return f.GetParameter(1); }
@@ -27,7 +29,7 @@ void flowSys(TString dir, TString tag, TString outFile)
 	std::map<TString, std::vector<TString>> groups;
 	void * d = gSystem->OpenDirectory(dir); const char * e;
 	while ((e = gSystem->GetDirEntry(d))) { TString s = e; if (!s.EndsWith(".root")) continue; s.ReplaceAll(".root", "");
-		if (!TPRegexp("^[A-Z]+_[0-9]+$").MatchB(s) ) continue; TString g = s(0, s.Last('_')); if (g == "NPT" || g == "NY" || g == "YRANGE") continue; groups[g].push_back(s); }
+		if (!TPRegexp("^[A-Z]+_[0-9]+$").MatchB(s) || !inChain(s)) continue; TString g = s(0, s.Last('_')); if (g == "NPT" || g == "NY" || g == "YRANGE") continue; groups[g].push_back(s); }
 	gSystem->FreeDirectory(d);
 	TFile * fr = TFile::Open(dir + "/REF.root");
 	std::map<TString, TFile *> fs; for (auto & g : groups) for (auto & s : g.second) fs[s] = TFile::Open(dir + "/" + s + ".root");

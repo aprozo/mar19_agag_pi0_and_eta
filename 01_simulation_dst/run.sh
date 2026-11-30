@@ -3,10 +3,13 @@
 #   bash run.sh <ag158ag|ag123ag> <production> [missing|all|test]     submit, wait for the jobs
 #   bash run.sh <ag158ag|ag123ag> lists                               tree lists of the sim and injected-eta productions
 # <production>: name from SIM_PRODUCTIONS / ETA_PRODUCTIONS of the data set, or any name with INPUTS given.
-# Inputs: INPUTS (one merged HGeant input "smash,delta" per line); default: first NJOBS lines of the official job array.
-# Output: $OWN/<production>/trees/<production>_<n>.root; KEEP_DST=1 (default): DSTs kept in $OWN/<production>/root.
+# Inputs: INPUTS (one merged HGeant input "smash,delta" per line); default: first NJOBS (200) lines of the official job array.
+# Output: <tree dir>/<production>_<n>.root, tree dir SIM_TREE_OUTPUT_DIR of the conf or $SIM_OWN_DIR/<production>/trees;
+# KEEP_DST=1 (default): DSTs kept in $SIM_OWN_DIR/<production>/root.
 # missing: only jobs without output (default); all: every job; test: one job, 500 events, outputs in <dir>_test.
-# Environment: NPER (inputs per job), TREEDIR (other tree dir), SUBBASE (submission area), JOBPREFIX (job-name prefix).
+# hydra2-7.3 (sim/defall.sh): the tree program is built for it as exp_sim_to_photons_hydra73 (02_photon_trees/build_hydra73).
+# Environment: NPER (inputs per job, default 1), NEVENTS (events per input, default 100000), NJOBS, TREEDIR (other tree dir),
+#   SUBMISSION_BASE (submission area), JOBPREFIX (job-name prefix).
 usage="usage: bash run.sh <dataset> <production> [missing|all|test]\n       bash run.sh <dataset> lists"
 [ $# -ge 2 ] || { echo -e "$usage"; exit 1; }
 
@@ -26,8 +29,9 @@ if [ $production = lists ]; then
 fi
 
 # ---- job settings
-tree_dir=${TREEDIR:-$OWN/$production/trees}
-dst_dir=$OWN/$production/root
+production_tree_dir=${SIM_TREE_OUTPUT_DIR:-$SIM_OWN_DIR/$production/trees}
+tree_dir=${TREEDIR:-$production_tree_dir}
+dst_dir=$SIM_OWN_DIR/$production/root
 if [ "${KEEP_DST:-1}" != 1 ]; then dst_dir=-; fi
 inputs_per_job=${NPER:-1}
 events=${NEVENTS:-100000}
@@ -37,7 +41,7 @@ if [ $mode = test ]; then
   events=500
   inputs_per_job=1
 fi
-export SUBMISSIONBASE=$SUBBASE/dst_$production
+export SUBMISSIONBASE=$SUBMISSION_BASE/dst_$production
 job_dir=$SUBMISSIONBASE/jobs_$mode   # one input file per job
 
 # hgeant_inputs: one merged HGeant input per line
@@ -59,21 +63,17 @@ if [ -n "$DRY" ]; then
   exit 0
 fi
 
-# ---- build: analysisDST and the tree program
+# ---- build: analysisDST and the tree program, both with hydra2-7.3
+tree_program=exp_sim_to_photons_hydra73
 build_program $step_dir/sim analysisDST $step_dir/defall.sh || exit 1
-build_program $R/02_photon_trees exp_sim_to_photons $step_dir/defall.sh || exit 1
+build_program $R/02_photon_trees $tree_program $step_dir/defall.sh "APP_NAME=$tree_program BUILD_DIR=./build_hydra73" || exit 1
 
 # ---- inputs on lustre: tree program, its calibration start and parameters (read as ../parameters.conf)
 mkdir -p $SUBMISSIONBASE/corr $job_dir
 [ $dst_dir = - ] || mkdir -p $dst_dir
-rsync -a --exclude build --exclude lists ../02_photon_trees $SUBMISSIONBASE/
+rsync -a --exclude 'build*' --exclude lists ../02_photon_trees $SUBMISSIONBASE/
 rsync -a $R/inputs/trees/ $SUBMISSIONBASE/corr/
-{
-  echo "PATH_TO_CORRECTION_DATA $SUBMISSIONBASE/corr"
-  echo "PATH_TO_SECTOR_LIST $SECTOR_LIST"
-  echo "CENTRALITY_FILE $CENT_FILE"
-  echo "MIDRAPIDITY $MIDRAPIDITY"
-} > $SUBMISSIONBASE/parameters.conf
+write_tree_parameters $SUBMISSIONBASE/parameters.conf $SUBMISSIONBASE/corr
 
 # ---- job list: one input file per job (output <production>_<n>.root, as sendScript.sh names it)
 job_list=$SUBMISSIONBASE/jobs_$mode.list
@@ -90,10 +90,10 @@ echo "===> $production: $(wc -l < $job_list) jobs -> $tree_dir (DSTs: $dst_dir)"
 
 # ---- submit (sendScript.sh: HADES template), wait
 export OUTPUTDIR=$tree_dir FILENAME=$production PROGRAM=simDstToTree.sh
-export PAR5=$events PAR6=$SUBMISSIONBASE/02_photon_trees/exp_sim_to_photons PAR7=$dst_dir
+export PAR5=$events PAR6=$SUBMISSIONBASE/02_photon_trees/$tree_program PAR7=$dst_dir
 export RESOURCES="--mem=4000 --time=0-8:00:00 --partition main"
 export JOBARRAYFILE=jobarray_dst_${DATASET}_$production.dat FILELIST=$job_list NFILESPERJOB=1
 export SLURM_SINGULARITY_CONTAINER=$SIF SBATCH_JOB_NAME=${JOBPREFIX}dst_$production
-export SIM_REFID NO_QA=1   # read by analysisDST
+export SIM_REFID SIM_PARAM_FILE NO_QA=1   # read by analysisDST
 bash sendScript.sh | tail -1
 wait_for_jobs ${JOBPREFIX}dst_$production

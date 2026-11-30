@@ -1,5 +1,5 @@
 // eta -> gamma gamma from the injected thermal eta sample, 0-30 %: nominal fit, systematic groups, significance and fake rate, consistency checks.
-//   root -l -b -q 'etaInjected.C+("ana","simEta.root","outdir",betaCorr,eBetaCorr,ptMax)'      (MIDRAPIDITY, LABEL: environment, common/paths.sh)
+//   root -l -b -q 'etaInjected.C+("ana","simEta.root","outdir",betaCorr,eBetaCorr,ptMax)'      (MIDRAPIDITY, LABEL, ETA_GEN_T, ETA_GEN_SIGMA_Y: environment, common/paths.sh)
 // ana: analysis dir with REF/{exp,sim,yields}.root, EMB_1/exp.root, EMB_2/exp.root
 // simEta: histograms of the injected thermal eta -> gamma gamma sample (line shape, acc x eff)
 #include "eta.C"
@@ -11,7 +11,8 @@
 
 const TString kLabelE = gSystem->Getenv("LABEL") ? gSystem->Getenv("LABEL") : "";
 
-const Double_t kBR = 0.3936, kT0 = 0.080, kSy0 = 0.34;
+const Double_t kBR = 0.3936;
+Double_t kT0 = 0, kSy0 = 0; // generated shape of the injected sample: ETA_GEN_T [GeV], ETA_GEN_SIGMA_Y (environment, datasets/<ds>.conf)
 struct F { Double_t N = 0, eN = 0, chi2 = 0; Int_t ndf = 0; Bool_t ok = kFALSE; };
 TH1D * gSimRatio = nullptr; // smoothed same/mixed of the simulation without true eta (background model "sim shape x pol1")
 
@@ -87,8 +88,10 @@ Double_t accWeighted(TFile * fs, const Sel & s, Double_t coreFrac, Double_t T, D
 struct Var { TString group, name; Double_t Y, eY; };
 
 // ptMax [MeV/c]: pt bins up to this edge (acceptance to 4pi from the injected sample in the same pt range)
-void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr = 0.876, Double_t eBetaCorr = 0.014, Double_t ptMax = 1e9)
+void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr, Double_t eBetaCorr, Double_t ptMax)
 {
+	if (!gSystem->Getenv("ETA_GEN_T") || !gSystem->Getenv("ETA_GEN_SIGMA_Y")) { std::cerr << "etaInjected: ETA_GEN_T, ETA_GEN_SIGMA_Y not set" << std::endl; gSystem->Exit(1); }
+	kT0 = atof(gSystem->Getenv("ETA_GEN_T")); kSy0 = atof(gSystem->Getenv("ETA_GEN_SIGMA_Y"));
 	gStyle->SetOptStat(0); gStyle->SetOptTitle(0); gSystem->mkdir(outdir, kTRUE);
 	TFile * fe = TFile::Open(ana + "/REF/exp.root"), * fsE = TFile::Open(simEta), * fsB = TFile::Open(ana + "/REF/sim.root"), * fy = TFile::Open(ana + "/REF/yields.root");
 	TH1 * hEv = (TH1 *) fe->Get("hEvents"); Double_t nEv = 0; for (Int_t c = 0; c < kCent; c++) nEv += hEv->GetBinContent(c + 1);

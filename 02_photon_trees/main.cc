@@ -15,7 +15,7 @@ int main(int argc, char **argv)
     if(argc>1) std::cout<<"input filename   = "<<argv[1]<<std::endl; // input filename
     if(argc>2) std::cout<<"output filename  = "<<argv[2]<<std::endl; // output filename
     if(argc>3) std::cout<<"sim/exp          = "<<(atoi(argv[3])==0?"SIMULATION":(atoi(argv[3])==2?"EXPERIMENT, leptons only":"EXPERIMENT"))<<std::endl; // Is experiment?
-    if(argc>4) std::cout<<"number of events = "<<argv[3]<<std::endl; // Number of events
+    if(argc>4) std::cout<<"number of events = "<<argv[4]<<std::endl; // Number of events
     
     
     TString nEvents       ;

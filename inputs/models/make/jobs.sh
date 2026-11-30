@@ -1,9 +1,9 @@
 #!/bin/bash
 # Transport-model flow histograms (agag_<1230|1580>_{urqmd_cascade,urqmd_eos,gibuu}.root) on the virgo farm, host shell:
 #   bash jobs.sh [submit]      job array of modelFlow.C over the model event files; then bash merge.sh
-here=$(cd $(dirname $0) && pwd); R=$(cd $here/../../.. && pwd); SIF=/cvmfs/vae.gsi.de/vae25/containers/user_container-production.sif
-L=/lustre/hades/user/$(whoami)/sub/flow_models; O=/lustre/hades/user/$(whoami)/flow_models/parts; S=/lustre/hades/user/sudol
-UNIGEN=${UNIGEN:-$HOME/scratch/pi0/work/flow_models/unigen}
+here=$(cd $(dirname $0) && pwd)
+. $here/../../../common/env.sh || exit 1   # R, SIF, LUSTRE_USER, UNIGEN
+L=/lustre/hades/user/$LUSTRE_USER/sub/flow_models; O=/lustre/hades/user/$LUSTRE_USER/flow_models/parts; S=/lustre/hades/user/sudol
 mkdir -p $L/lists $L/log $O; : > $L/jobs.dat
 rsync -a $here/modelFlow.C $here/load.C $here/job.sh $R/common/defall.sh $L/; rsync -a $UNIGEN/ $L/unigen/
 # 1.23: UrQMD cascade and EoS (y_cm frame of the files: 0.741), GiBUU (cm frame)

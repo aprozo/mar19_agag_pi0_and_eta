@@ -1,5 +1,6 @@
 // Ag+Ag 1.23 and 1.58A GeV with published TAPS data: production probability vs energy over threshold, eta/pi0 [%] vs beam energy.
-//   root -l -b -q 'worldBoth.C+("<ana 1.23>","<ana 1.58>","<world_data.txt>","<eta_for_plots.txt of 1.23 (06_eta/etaInjected.C)>","<out dir>")'
+//   root -l -b -q 'worldBoth.C+("<ana 1.23>","<ana 1.58>","<world_data.txt>","<eta_for_plots.txt of 1.23 (06_eta/etaInjected.C)>","<out dir>",
+//                               "<NPART_GLAUBER 1.23>","<NPART_GLAUBER 1.58>")'      (participants 0-10, 10-20, 20-30 % of datasets/<ds>.conf)
 #include "TFile.h"
 #include "TH1.h"
 #include "TH1D.h"
@@ -19,7 +20,8 @@
 #include <vector>
 #include <map>
 
-const Double_t aPartE[2][3] = { { 160.9, 114.5, 81.1 }, { 157.7, 111.7, 79.1 } }, mPi = 0.13498, mEta = 0.54786;
+Double_t aPartE[2][3] = {}; // participants: 1.58, 1.23
+const Double_t mPi = 0.13498, mEta = 0.54786;
 struct Pt { TString q, sys, cls, ref; Double_t E, A, eA, v, e, es; };
 std::vector<Pt> readWorld(const TString & file)
 {
@@ -43,8 +45,9 @@ TH1D * frame(const char * n, const char * t, Double_t x0, Double_t x1, Double_t 
 	h->Draw(); return h;
 }
 
-void worldBoth(TString a123, TString a158, TString world, TString eta123, TString out)
+void worldBoth(TString a123, TString a158, TString world, TString eta123, TString out, TString nPart123, TString nPart158)
 {
+	{ std::istringstream i158(nPart158.Data()), i123(nPart123.Data()); for (Int_t i = 0; i < 3; i++) { i158 >> aPartE[0][i]; i123 >> aPartE[1][i]; } }
 	gStyle->SetOptStat(0); gStyle->SetOptTitle(0); gStyle->SetEndErrorSize(0); gSystem->mkdir(out, kTRUE);
 	const std::vector<Pt> w = readWorld(world);
 	TFile * f[2] = { TFile::Open(a158 + "/systematics.root"), TFile::Open(a123 + "/systematics.root") }, * fe = TFile::Open(a158 + "/eta_systematics.root");
