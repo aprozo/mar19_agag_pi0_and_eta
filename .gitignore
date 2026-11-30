@@ -1,8 +1,6 @@
 *.root
-!correction_data/*.root
-!analysis/ana_results/chargedPionsHists/*.root
-!analysis/ana_results/models/*.root
-!ecal_calibration/FullCalibration/ToTtreshold_hist.root
+!inputs/*/*.root
+!inputs/*/*/*.root
 *.so
 *.d
 *.pcm
@@ -18,3 +16,17 @@ jobarray*
 nohup.out
 out.txt
 *~
+work/
+*_C.so
+*_C.d
+*_ACLiC_dict_rdict.pcm
+03_pair_histograms/photons_to_histograms
+02_photon_trees/exp_sim_to_photons
+01_simulation_dst/*/analysisDST
+# notes (not source): only README.md is committed
+*.md
+!README.md
+*.html
+# outputs kept outside the repo (scratch: /u/prozorov/scratch/pi0)
+results_*/
+.build.lock

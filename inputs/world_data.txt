@@ -1,0 +1,82 @@
+# Published pi0 / eta / pion yields at SIS energies (comparison plots, 10_plots/worldPlots.C).
+# Columns: quantity system E[A GeV] class Apart eApart value err syserr ref
+#   quantity: pi0A   = M(pi0)/<A_part>                     (TAPS: inclusive or class, total error in err)
+#             pichA  = M(pi)/(3 <A_part>) from charged pions (pi0 equivalent, isospin; HADES C+C, Ar+KCl: 1/2(pi+ + pi-)/A_part)
+#             etaA   = M(eta)/<A_part>    (computed: from eta/pi0 x pi0/A of the same table)
+#             etapi0 = M(eta)/M(pi0) (4pi)
+#             TB     = inverse slope at midrapidity [MeV] (TAPS: 1/mt^2 dsigma/dmt, mt >= 400 MeV)
+#   Apart -1: not given (central, energy plots only); syserr 0: err is the total error
+# References:
+#   Av03   R. Averbeck et al. (TAPS), PRC 67 (2003) 024903, Tables I, III, IV
+#   AvZPA  R. Averbeck et al. (TAPS), Z. Phys. A 359 (1997) 65, Table 3
+#   Marin  A. Marin et al. (TAPS), PLB 409 (1997) 77, Table 1
+#   Wolf   A.R. Wolf et al. (TAPS), PRL 80 (1998) 5281, Table I
+#   HCC    HADES, EPJA 40 (2009) 45 (C+C), Tables 1-4
+#   HArK   HADES, PRC 84 (2011) 014902 (Ar+KCl)
+#   HAu    HADES, EPJA 56 (2020) 259 (Au+Au 1.23), Tables 1-2; world fit M(pi)/A = -0.0536 + 0.172 E - 0.00308 E^2
+#   E895   J.L. Klay et al. (E895), PRC 68 (2003) 054905, Tables I, II, V
+#   Pelte  D. Pelte et al. (FOPI), Z. Phys. A 359 (1997) 55, Table 3 (systematic error only)
+#   HpNb   HADES, PRC 88 (2013) 024904, Table IV (p+Nb 3.5 GeV, min. bias)
+#   TAPS universal fit (Av03 Fig. 1): log10(M/<B>) = -2.102 + (3.25 - (1.405 + 0.785 log10 x) log10 x) log10 x, x = (sqrt(s)/2 - m_N)/m_meson
+pi0A    C+C     0.8  incl   6     0   0.037   0.003   0  Av03
+pi0A    Ar+Ca   0.8  incl   20    0   0.031   0.005   0  Av03
+pi0A    Au+Au   0.8  incl   125   15  0.016   0.003   0  Av03
+pi0A    C+C     1.0  incl   6     0   0.056   0.004   0  Av03
+pi0A    Ar+Ca   1.0  incl   20    0   0.030   0.003   0  Av03
+pi0A    Kr+Zr   1.0  incl   79    9   0.025   0.007   0  Av03
+pi0A    Au+Au   1.0  incl   164   20  0.023   0.005   0  Av03
+pi0A    Ar+Ca   1.5  incl   20    0   0.065   0.005   0  Av03
+pi0A    C+C     2.0  incl   6     0   0.138   0.014   0  Av03
+pi0A    Ca+Ca   2.0  incl   20    0   0.111   0.011   0  Av03
+pi0A    Ni+Ni   1.9  incl   29    0   0.086   0.009   0  Av03
+pi0A    Au+Au   0.8  periph 40    10  0.013   0.004   0  Av03
+pi0A    Au+Au   0.8  semi   227   20  0.016   0.002   0  Av03
+pi0A    Au+Au   0.8  central 345  25  0.021   0.003   0  Av03
+etapi0  C+C     0.8  incl   6     0   0.0031  0.0011  0  Av03
+etapi0  Ar+Ca   0.8  incl   20    0   0.0041  0.0004  0  Av03
+etapi0  Au+Au   0.8  incl   125   15  0.0038  0.0008  0  Av03
+etapi0  C+C     1.0  incl   6     0   0.0057  0.0014  0  Av03
+etapi0  Ar+Ca   1.0  incl   20    0   0.013   0.008   0  Av03
+etapi0  Kr+Zr   1.0  incl   79    9   0.013   0.006   0  Av03
+etapi0  Au+Au   1.0  incl   164   20  0.014   0.006   0  Av03
+etapi0  Ar+Ca   1.5  incl   20    0   0.022   0.004   0  Av03
+etapi0  C+C     2.0  incl   6     0   0.036   0.004   0  Av03
+etapi0  Ca+Ca   2.0  incl   20    0   0.027   0.003   0  Av03
+etapi0  Ni+Ni   1.9  incl   29    0   0.033   0.004   0  Av03
+etapi0  Au+Au   0.8  periph 40    10  0.0027  0.0013  0  Av03
+etapi0  Au+Au   0.8  semi   227   20  0.0029  0.0010  0  Av03
+etapi0  Au+Au   0.8  central 345  25  0.0060  0.0022  0  Av03
+etapi0  p+Nb    3.5  minb   -1    0   0.052   0.008   0.018 HpNb
+etaA    C+C     0.8  incl   6     0   1.1e-4  0.4e-4  0  AvZPA
+etaA    C+C     1.0  incl   6     0   3.2e-4  0.8e-4  0  AvZPA
+etaA    C+C     2.0  incl   6     0   4.9e-3  0.8e-3  0  AvZPA
+etaA    Ar+Ca   0.8  incl   20    0   1.3e-4  0.3e-4  0  Marin
+etaA    Au+Au   0.8  incl   125   15  6.0e-5  1.2e-5  0  Wolf
+etaA    Ar+Ca   1.0  incl   20    0   3.9e-4  2.4e-4  0  Av03
+etaA    Kr+Zr   1.0  incl   79    9   3.3e-4  1.8e-4  0  Av03
+etaA    Au+Au   1.0  incl   164   20  3.2e-4  1.5e-4  0  Av03
+etaA    Ar+Ca   1.5  incl   20    0   1.43e-3 0.28e-3 0  Av03
+etaA    Ca+Ca   2.0  incl   20    0   3.0e-3  0.45e-3  0  Av03
+etaA    Ni+Ni   1.9  incl   29    0   2.8e-3  0.45e-3  0  Av03
+pichA   C+C     1.0  LVL1   8.61  0.60 0.055  0.003   0.005 HCC
+pichA   C+C     2.0  LVL1   8.38  0.6  0.147  0.007   0.013 HCC
+pichA   Ar+KCl  1.76 LVL1   38.5  0    0.089  0.004   0.008 HArK
+pichA   Au+Au   1.23 0-10%  303   12   0.0440 0.0031  0  HAu
+pichA   Au+Au   1.23 10-20% 213   0    0.0443 0.0031  0  HAu
+pichA   Au+Au   1.23 20-30% 149   0    0.0453 0.0032  0  HAu
+pichA   Au+Au   1.23 30-40% 103   0    0.0467 0.0033  0  HAu
+pichA   Au+Au   2.0  0-5%   364   5    0.0760 0.0053  0.005 E895
+pichA   Ni+Ni   1.06 central -1   0    0.0453 0.0047  0  Pelte
+pichA   Ni+Ni   1.45 central -1   0    0.0703 0.0110  0  Pelte
+pichA   Ni+Ni   1.93 central -1   0    0.1030 0.0127  0  Pelte
+TB      C+C     0.8  incl   6     0   45     4       0  Av03
+TB      Ar+Ca   0.8  incl   20    0   54     2       0  Av03
+TB      Au+Au   0.8  incl   125   15  57     4       0  Av03
+TB      C+C     1.0  incl   6     0   52     3       0  Av03
+TB      Ar+Ca   1.0  incl   20    0   68     3       0  Av03
+TB      Kr+Zr   1.0  incl   79    9   70     3       0  Av03
+TB      Au+Au   1.0  incl   164   20  74     4       0  Av03
+TB      Ar+Ca   1.5  incl   20    0   78     2       0  Av03
+TB      C+C     2.0  incl   6     0   84     2       0  Av03
+TB      Ca+Ca   2.0  incl   20    0   86     2       0  Av03
+TB      Ni+Ni   1.9  incl   29    0   88     4       0  Av03
