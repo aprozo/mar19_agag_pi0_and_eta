@@ -53,7 +53,7 @@ void pi0Grids(Int_t e, Int_t c, const TString & out)
 	for (Int_t iy = 1; iy <= hy->GetNbinsX(); iy++) for (Int_t ip = 1; ip <= hy->GetNbinsY(); ip++) if (hy->GetBinContent(iy, ip) > 0) {
 		if (std::find(ys.begin(), ys.end(), iy - 1) == ys.end()) ys.push_back(iy - 1); if (std::find(ps.begin(), ps.end(), ip - 1) == ps.end()) ps.push_back(ip - 1); }
 	std::sort(ys.begin(), ys.end()); std::sort(ps.begin(), ps.end());
-	const Int_t maxC = 7, maxR = ps.size() <= 4 ? 10 : 5; // page size limits (A4 width readability)
+	const Int_t maxC = 7, maxR = ps.size() <= 4 ? 10 : 5; // page size limits
 	const Int_t ny = ys.size(), np = ps.size(), nyp = (ny + maxR - 1) / maxR, npp = (np + maxC - 1) / maxC;
 	Int_t nBins = 0;
 	for (Int_t kind = 0; kind < 2; kind++) for (Int_t a = 0; a < nyp; a++) for (Int_t b = 0; b < npp; b++) {

@@ -1,7 +1,7 @@
 #!/bin/bash
 # One sim job: DST of each HGeant input in <input list> (one merged input per line) -> photon tree; trees merged.
 #   simDstToTree.sh <input list> <output tree file> <events> <tree program> <DST dir | ->
-#   local /tmp; analysisDST: sim/ next to this script; the tree program reads ../parameters.conf; crashed DSTs dropped
+#   analysisDST: sim/ next to this script; the tree program reads ../parameters.conf
 list=$1; outfile=$2; nEvents=$3; treeExe=$4; dstDir=$5
 here=$(cd $(dirname $0) && pwd)
 tmp=/tmp/${USER}_${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}

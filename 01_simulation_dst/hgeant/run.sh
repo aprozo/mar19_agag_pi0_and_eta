@@ -1,5 +1,5 @@
 #!/bin/bash
-# HGeant of the injected thermal eta -> gamma gamma (virgo host shell, Debian 10 container, hgeant2-7.0): submit, wait for the jobs.
+# HGeant of the injected thermal eta -> gamma gamma (Debian 10 container, hgeant2-7.0): submit, wait for the jobs.
 #   bash run.sh <ag158ag|ag123ag> <first> <last> [missing|all|test]
 # gen_eta.C (ETA_GEN_* of the data set) with the vertices of the transport HGeant file <n>, one job per file number.
 # Settings: HGEANT_* of the data set. Output: $HGEANT_OUT/eta/<HGEANT_FILE>_<n>_1.root.
@@ -8,7 +8,7 @@
 usage="usage: bash run.sh <dataset> <first> <last> [missing|all|test]"
 [ $# -ge 3 ] || { echo "$usage"; exit 1; }
 
-# ---- arguments and data set
+# arguments and data set
 export DATASET=$1
 first_file=$2
 last_file=$3
@@ -18,7 +18,7 @@ cd $step_dir
 . ../../common/env.sh || exit 1
 . ../../common/chain.sh
 
-# ---- job settings
+# job settings
 output_dir=${OUTDIR:-$HGEANT_OUT/eta}
 events=2000
 if [ $mode = test ]; then
@@ -34,7 +34,7 @@ if [ -n "$DRY" ]; then
   exit 0
 fi
 
-# ---- job list: one HGeant file number per job, as "<n>_1" (output <HGEANT_FILE>_<n>_1.root, as sendScript.sh names it)
+# job list: one HGeant file number per job, as "<n>_1" (output <HGEANT_FILE>_<n>_1.root, as sendScript.sh names it)
 mkdir -p $SUBMISSIONBASE
 job_list=$SUBMISSIONBASE/jobs_$mode.list
 for number in $(seq $first_file $last_file); do echo ${number}_1; done > $job_list.all
@@ -46,12 +46,13 @@ fi
 if [ ! -s $job_list ]; then echo "===> nothing to submit"; exit 0; fi
 echo "===> hgeant eta: $(wc -l < $job_list) jobs -> $output_dir"
 
-# ---- job settings read by hgeantJob.sh: ini template of this folder, inputs on lustre, eta generator
+# job settings read by hgeantJob.sh: ini template of this folder, inputs on lustre, eta generator
 export HGEANT_GEOM HGEANT_VERTEX HGEANT_FILE
 export HGEANT_INI_VERTEX=$(basename $HGEANT_INI_VERTEX)
 export ETA_GEN_N ETA_GEN_T ETA_GEN_SIGMA_Y ETA_GEN_YCM MIDRAPIDITY
 
-# ---- submit (sendScript.sh: HADES template), wait
+# submit, wait
+export DEFALL=/cvmfs/hadessoft.gsi.de/install/debian10/6.24.02/hgeant2-7.0/defall.sh
 export OUTPUTDIR=$output_dir FILENAME=$HGEANT_FILE PROGRAM=hgeantJob.sh PAR5=$events PAR6=$output_dir/work PAR7=
 export RESOURCES="--mem=2000 --time=0-2:00:00 -p main --nice=${NICE:-0}"
 export JOBARRAYFILE=jobarray_hgeant_${DATASET}_eta.dat FILELIST=$job_list NFILESPERJOB=1

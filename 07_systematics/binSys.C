@@ -33,7 +33,7 @@ void binSys(TString dir, TString out)
 	std::map<TString, std::vector<TString>> groups;
 	void * d = gSystem->OpenDirectory(dir); const char * e;
 	while ((e = gSystem->GetDirEntry(d))) { TString s = e; if (s == "REF" || s.BeginsWith(".") || !s.Contains("_") || kExcl.count(s) || !inChain(s)) continue;
-		if (gSystem->AccessPathName(dir + "/" + s + "/yields.root")) continue; TString g = s(0, s.Last('_')); TString gu = g; gu.ToUpper(); if (g != gu || g == "YRANGE") continue; groups[g].push_back(s); } // lower case: studies; YRANGE: extrapolation only
+		if (gSystem->AccessPathName(dir + "/" + s + "/yields.root")) continue; TString g = s(0, s.Last('_')); TString gu = g; gu.ToUpper(); if (g != gu || g == "YRANGE") continue; groups[g].push_back(s); } // lower case skipped; YRANGE: extrapolation only
 	gSystem->FreeDirectory(d);
 	TFile * fr = TFile::Open(dir + "/REF/yields.root");
 	FILE * txt = fopen(out + "/differential_systematics_smoothed.txt", "w");

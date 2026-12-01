@@ -1,5 +1,4 @@
-// fixed-weight integrated flow: mean of the pt bins with the weights 1/sigma^2 of REF (same weights for all sets and estimators),
-// so that cut variations do not change the result through the pt composition of the merged bin
+// fixed-weight integrated flow: mean of the pt bins with the weights 1/sigma^2 of REF (same weights for all sets and estimators)
 //   root -l -b -q 'flowDerive.C("flowint dir")'      adds v{1,2}fix_{std,quad} (classes 0-2, 0-30 %) and v{1,2}confix_{std,quad} to every file
 void flowDerive(TString dir)
 {

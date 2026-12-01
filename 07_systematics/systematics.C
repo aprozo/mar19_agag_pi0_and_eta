@@ -26,8 +26,8 @@
 std::map<TString, std::vector<TString>> groups; // group -> sets
 // SYS_SETS (environment, run_analysis.sh): the variation sets of the chain; unset: every <GROUP>_<n> directory
 Bool_t inChain(const TString & s) { const char * e = gSystem->Getenv("SYS_SETS"); return !e || (" " + TString(e) + " ").Contains(" " + s + " "); }
-// track-angle sets use the gen2.3 simulation only (own sim trees lack trkAng): yields compared with REF data + gen2.3 simulation (N(4pi): box ratio to it)
-// (none when that production is absent, e.g. 1.23: REF)
+// track-angle sets use the gen2.3 simulation only: yields compared with REF data + gen2.3 simulation (N(4pi): box ratio to it);
+// REF when that production is absent
 TString gAna;
 TString altRef(const TString & s) { return s.BeginsWith("TRKANG") && !gSystem->AccessPathName(gAna + "/sim_gen23") ? "sim_gen23" : ""; }
 const std::vector<TString> kExtrap = { "YRANGE" }; // change only the extrapolation (rapidity fit range)
@@ -59,7 +59,7 @@ void evaluate(const TString & dir, const TString & file, const TString & name, T
 		for (Int_t b = 0; b < nb; b++) {
 			const Double_t r = ref->GetBinContent(b);
 			if (r == 0 && ref->GetBinError(b) == 0) continue; // no measurement
-			Double_t sum2 = 0; Int_t n = 0; // r.m.s. deviation of the variations from the reference (variations to both sides do not cancel)
+			Double_t sum2 = 0; Int_t n = 0; // r.m.s. deviation of the variations from the reference
 			for (TH1 * v : vars) if (v->GetBinContent(b) != 0 || v->GetBinError(b) != 0) { // bin measured in the variation
 				Double_t d2 = TMath::Power(v->GetBinContent(b) - r, 2);
 				if (g != "METHOD" || barlowExtra) d2 =TMath::Max(d2 - TMath::Abs(TMath::Power(v->GetBinError(b), 2) - TMath::Power(ref->GetBinError(b), 2)), 0.);
@@ -147,7 +147,7 @@ void multSys(const TString & dir, TFile * out)
 	}
 	out->cd(); TH1 * hm = (TH1 *) mc->Clone("hMult_sys_METHOD"); hm->Reset();
 	// Boltzmann pt extrapolation divided by its bias on the generated spectrum (hMultFitCorr, yields.C) vs the central value,
-	// Barlow with both statistical errors; without the bias correction ("uncorrected") for reference only
+	// Barlow with both statistical errors; also without the bias correction ("uncorrected")
 	TH1 * mfc = (TH1 *) fr->Get("hMultFitCorr"), * mf = (TH1 *) fr->Get("hMultFit");
 	out->cd(); TH1 * hmu = (TH1 *) mc->Clone("hMultMETHODuncorrected"); hmu->Reset();
 	for (Int_t c = 0; c < 3; c++) { Double_t d = 0;
@@ -194,7 +194,7 @@ void systematics(TString dir)
 	multSys(dir, out); // N(4pi)
 	for (Int_t c = 0; c < 3; c++) {
 		for (const char * n : { "hYield", "hT", "hT1", "hT2" }) evaluate(dir, "yields.root", Form("%s_c%d", n, c), out, kFALSE);
-		{ // METHOD: Boltzmann pt extrapolation divided by its bias on the generated spectrum (Barlow); uncorrected deviation stored for reference
+		{ // METHOD: Boltzmann pt extrapolation divided by its bias on the generated spectrum (Barlow); uncorrected deviation stored
 			TFile * fr = TFile::Open(dir + "/REF/yields.root");
 			TH1 * hd = fr ? (TH1 *) fr->Get(Form("hdNdy_c%d", c)) : nullptr, * hb = fr ? (TH1 *) fr->Get(Form("hdNdyBoltz_c%d", c)) : nullptr;
 			const Bool_t corr = fr && fr->Get(Form("hdNdyBoltzCorr_c%d", c));

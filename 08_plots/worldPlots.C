@@ -13,7 +13,7 @@ std::vector<Pt> readWorld(const TString & file)
 		if (is >> q >> s >> p.E >> c >> p.A >> p.eA >> p.v >> p.e >> p.es >> r) { p.q = q; p.sys = s; p.cls = c; p.ref = r; o.push_back(p); } }
 	return o;
 }
-// TAPS universal fit (Averbeck et al., PRC 67 (2003) 024903, Fig. 1)
+// TAPS universal fit (PRC 67 (2003) 024903, Fig. 1)
 Double_t tapsFit(Double_t E, Double_t mMeson)
 {
 	const Double_t mN = 0.93827, rs = TMath::Sqrt(2 * mN * (E + 2 * mN)), x = (rs / 2 - mN) / mMeson;
@@ -44,7 +44,7 @@ void worldPlots(TString ana, TString inDir, TString outDir)
 			stg(g, sysCol(p.sys), hades ? 21 : fopi ? 20 : e895 ? 34 : sysMk(p.sys), 1.3); g->Draw("p same");
 			const TString key = (hades ? "HADES " : fopi ? "FOPI " : e895 ? "E895 " : p.q == "pichA" ? "" : "TAPS ") + p.sys;
 			if (l && !seen[key]) { l->AddEntry(g, key, "p"); seen[key] = kTRUE; } } };
-	// ---- pi0 per participant vs beam energy
+	// pi0 per participant vs beam energy
 	{
 		TCanvas c("cW1", "", 900, 700); pad(0.15, 0.13, 0.03, 0.04); c.SetLogy();
 		frame("frW1", ";E_{beam} [A GeV];M_{#pi^{0}} / #LTA_{part}#GT", 0.7, 2.1, 0.01, 0.3);
@@ -57,7 +57,7 @@ void worldPlots(TString ana, TString inDir, TString outDir)
 		l->AddEntry(ft, "TAPS fit", "l"); l->AddEntry(fh, "#pi^{#pm} world fit / 3", "l"); l->Draw();
 		save(c, "world_pi0_energy");
 	}
-	// ---- eta per participant vs beam energy
+	// eta per participant vs beam energy
 	{
 		TCanvas c("cW2", "", 900, 700); pad(0.15, 0.13, 0.03, 0.04); c.SetLogy();
 		frame("frW2", ";E_{beam} [A GeV];M_{#eta} / #LTA_{part}#GT", 0.7, 2.1, 2e-5, 2e-2);
@@ -68,7 +68,7 @@ void worldPlots(TString ana, TString inDir, TString outDir)
 		TGraph * gO = new TGraph(1); stg(gO, colC(0), 29, 1.8); l->AddEntry(gO, "Ag+Ag #eta#rightarrow#gamma#gamma", "p"); l->AddEntry(ft, "TAPS fit", "l"); l->Draw();
 		save(c, "world_eta_energy");
 	}
-	// ---- eta/pi0 vs beam energy
+	// eta/pi0 vs beam energy
 	{
 		TCanvas c("cW3", "", 900, 700); pad(0.15, 0.13, 0.03, 0.04); c.SetLogy();
 		frame("frW3", ";E_{beam} [A GeV];M_{#eta} / M_{#pi^{0}}", 0.7, 3.7, 1e-3, 0.2);
@@ -79,7 +79,7 @@ void worldPlots(TString ana, TString inDir, TString outDir)
 		TGraph * gO = new TGraph(1); stg(gO, colC(0), 29, 1.8); l->AddEntry(gO, "Ag+Ag", "p"); l->AddEntry(ft, "TAPS fits", "l"); l->Draw();
 		save(c, "world_eta_pi0_energy");
 	}
-	// ---- A_part dependence: pi0 and eta/pi0, centrality classes
+	// A_part dependence: pi0 and eta/pi0, centrality classes
 	{
 		TCanvas c("cW4", "", 1400, 600); c.Divide(2, 1);
 		for (Int_t k = 0; k < 2; k++) {
@@ -99,7 +99,7 @@ void worldPlots(TString ana, TString inDir, TString outDir)
 		}
 		save(c, "world_apart");
 	}
-	// ---- production probability per participant vs beam energy over the free NN threshold (0.280 GeV pi0, 1.254 GeV eta)
+	// production probability per participant vs beam energy over the free NN threshold (0.280 GeV pi0, 1.254 GeV eta)
 	{
 		const Double_t thrPi = 0.280, thrEta = 1.254; const Int_t cLit = kGray + 3, cOur = kRed + 1;
 		TCanvas c("cW6", "", 1200, 1000); pad(0.13, 0.13, 0.03, 0.03); c.SetLogx(); c.SetLogy();
@@ -125,7 +125,7 @@ void worldPlots(TString ana, TString inDir, TString outDir)
 		gTex->SetTextColor(kGray + 2); text(0.74, 0.90, "#pi^{0}", 0.075); text(0.24, 0.50, "#eta", 0.075); gTex->SetTextColor(kBlack);
 		save(c, "world_threshold");
 	}
-	// ---- eta/pi0 [%] vs beam energy, linear: TAPS inclusive, TAPS fits, this analysis 0-30 %
+	// eta/pi0 [%] vs beam energy, linear: TAPS inclusive, TAPS fits, this analysis 0-30 %
 	{
 		const Int_t cT = kBlue + 2, cOur = kRed + 1;
 		TCanvas c("cW7", "", 1100, 750); pad(0.11, 0.13, 0.03, 0.04);
@@ -143,7 +143,7 @@ void worldPlots(TString ana, TString inDir, TString outDir)
 		gStyle->SetEndErrorSize(0);
 		save(c, "world_eta_pi0_percent");
 	}
-	// ---- inverse slope vs beam energy: TAPS T_B (m_t >= 400 MeV) and this analysis (pi0 T_eff, eta T)
+	// inverse slope vs beam energy: TAPS T_B (m_t >= 400 MeV) and this analysis (pi0 T_eff, eta T)
 	{
 		TCanvas c("cW5", "", 900, 700); pad(0.15, 0.13, 0.03, 0.04);
 		frame("frW5", ";E_{beam} [A GeV];T [MeV]", 0.7, 2.1, 30, 130);

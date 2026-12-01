@@ -1,8 +1,7 @@
-// pi0 directed and elliptic flow from diphoton histograms (thesis 4.8). No minimiser is needed for v_n: all estimators are linear.
+// pi0 directed and elliptic flow from diphoton histograms (thesis 4.8); linear estimators.
 //   root -l -b -q 'flow.C+("hists.root","parameters.conf","outdir")'      (file name containing "sim": true reaction plane, R_n = 1)
 // Per centrality, pt and y bin, signal(dphi) = same - k(dphi)*mixed in the pi0 window, minus the residual background
-// interpolated from the two sidebands of the subtracted spectrum. k(dphi): sideband NORM_MIN..NORM_MAX in each dphi bin,
-// because the combinatorial background itself has flow (thesis 4.8.4).
+// interpolated from the two sidebands of the subtracted spectrum. k(dphi): sideband NORM_MIN..NORM_MAX in each dphi bin.
 //  method 0 "standard":  v_n = sum_j N_j cos(n phi_j) / sum_j N_j / sinc(n*dPhi/2)   (= fit of eq. 4.16, bin width included)
 //  method 1 "inv. mass": <cos n dphi>(m) = v_S*f_S(m) + [1 - f_S(m)]*(p0 + p1*m'),   f_S = Gaussian/same from the dphi-integrated fit
 //  method 2 "quadrants": exact relations for 90 deg bins, v2 = pi/4*(1-R)/(1+R), v1 = (N0-N180)/(N0+N180)*(pi+4*v2)/(4*sqrt(2))
@@ -148,11 +147,11 @@ void flow(TString inFile, TString confFile, TString outdir = ".")
 					n = W - fL * L - fU * U;
 					e = TMath::Sqrt(eW * eW + fL * fL * eL * eL + fU * fU * eU * eU);
 				};
-				// --- method 0: Fourier estimator on nPhi bins
+				// method 0: Fourier estimator on nPhi bins
 				std::vector<Double_t> n(nPhi), e(nPhi);
 				for (Int_t j = 0; j < nPhi; j++) yield(j * rPhi + 1, (j + 1) * rPhi, n[j], e[j]);
 				Vn v0 = fourier(n, e);
-				// --- method 2: quadrants centred at -180(=180), -90, 0, 90 deg; fine bin 1 starts at -180
+				// method 2: quadrants centred at -180(=180), -90, 0, 90 deg; fine bin 1 starts at -180
 				Vn v2;
 				{
 					Double_t q[4], eq[4]; // 0: around 0, 1: around 90, 2: around 180, 3: around 270
@@ -174,7 +173,7 @@ void flow(TString inFile, TString confFile, TString outdir = ".")
 						v2.ok = kTRUE;
 					}
 				}
-				// --- method 1: <cos n dphi>(m) of same-event pairs, signal fraction from the Gaussian
+				// method 1: <cos n dphi>(m) of same-event pairs, signal fraction from the Gaussian
 				Vn v1;
 				{
 					const Int_t rb = 2; // 8 MeV

@@ -1,14 +1,10 @@
-// eta -> gamma gamma yields (replaces the selection scan of the thesis, 4.7.1).
+// eta -> gamma gamma yields.
 //   root -l -b -q 'eta.C+("exp.root","sim.root","outdir")'      outdir/yields.root (pi0 yields, beta-cut efficiencies) is used if present
 // Input: THnF (M_gg, pt, y_cm, min photon energy) of same-event and mixed-event pairs, true eta pairs and generated eta (simulation).
-// Selection: fixed before looking at the data peak. Photon threshold = the one with the largest expected significance
-//   S_sim / sqrt(B_data) (signal from the simulation, background from the mixed events of the data).
-// Extraction: same/mixed = polynomial(M) + N * T(M - delta) / mixed, fitted in kFit; T = line shape of true eta pairs in the
-//   simulation. The true pairs have a Gaussian core and wide tails (photons with lost or added energy, 30-40 % of the pairs);
-//   the tails cannot be separated from the background, so the signal is the core, in data and in the simulation alike
-//   (core + tail fit of the true pairs; tail parameters from the integrated sample). The shift delta comes from the 0-30 %
-//   integrated fit and is fixed in the centrality and pt bins; the width is the simulated one (free width = cross-check). The simulation is too small to give the background shape (0.3 % per 40 MeV; the
-//   signal is 1 % of the background), so the same/mixed shape is a polynomial.
+// Photon threshold: largest expected significance S_sim / sqrt(B_data) (B from the mixed events of the data).
+// Extraction: same/mixed = polynomial(M) + N * T(M - delta) / mixed, fitted in kFit; T = core Gaussian of the true eta pairs
+//   in the simulation (core + tail fit; tail parameters from the integrated sample); delta from the 0-30 % fit, fixed in the
+//   centrality and pt bins; simulated width.
 // Yield = N / (acc x eff) / events x beta-cut correction (tag and probe, data vs simulation, at the photon energies of eta pairs);
 //   acc x eff = core of the true eta pairs / generated eta in the same pt and rapidity range.
 // 4pi: with the generated (SMASH) pt-y shape; alternative: isotropic thermal source with the fitted inverse slope (TAPS convention).
@@ -66,7 +62,7 @@ TH1D * project(TFile * f, const char * tag, const Sel & s, const char * name, In
 Double_t shapeFrac(const Shape & s, Double_t lo, Double_t hi, Double_t d, Double_t w)
 {
 	auto g = [&](Double_t mu, Double_t sg) { return 0.5 * (TMath::Erf((hi - mu) / (TMath::Sqrt2() * sg)) - TMath::Erf((lo - mu) / (TMath::Sqrt2() * sg))); };
-	return g(s.mu + d, s.sigma * w); // core only: the wide tails (lost or added energy) cannot be told from the background
+	return g(s.mu + d, s.sigma * w); // core only
 }
 
 // line shape of true eta pairs: binned likelihood fit; tail parameters free (tail = nullptr) or taken from *tail
@@ -178,7 +174,7 @@ void eta(TString expFile, TString simFile, TString outdir = ".", Int_t order = 3
 	gY1 = yBin1; gY2 = yBin2; kYMin = axY->GetBinLowEdge(gY1); kYMax = axY->GetBinUpEdge(gY2);
 	const Sel all = { 0, kCent - 1, 1, nPt, "0-30%" };
 
-	// ---- photon threshold from the expected significance (no data signal involved)
+	// photon threshold from the expected significance
 	printf("expected significance of the eta peak per photon threshold (simulated signal scaled to the data events, mixed-event background of the data):\n");
 	Double_t nExpAll = 0, nSimAll = 0;
 	for (Int_t c = 0; c < kCent; c++) { nExpAll += hEvE->GetBinContent(c + 1); nSimAll += hEvS->GetBinContent(c + 1); }
@@ -195,7 +191,7 @@ void eta(TString expFile, TString simFile, TString outdir = ".", Int_t order = 3
 	gE = eBin > 0 ? eBin : best;
 	printf("photon threshold used: E_gamma > %.0f MeV; fit %.0f-%.0f MeV, polynomial order %d; %.2f < y_cm < %.2f\n", axE->GetBinLowEdge(gE), gFit[0], gFit[1], gOrder, kYMin, kYMax);
 
-	// ---- line shape of true eta pairs, 0-30 % integrated; data fit with free shift and width scale
+	// line shape of true eta pairs, 0-30 % integrated; data fit with free shift and width scale
 	TH1D * tAll = project(fs, "trueEta", all, "tAll", 2);
 	const Shape shAll = trueShape(tAll);
 	printf("simulation, true eta pairs (0-30%%): core %.0f +- %.0f pairs, peak %.1f MeV, sigma %.1f MeV; tails %.0f %% of the pairs (shift %+.0f MeV, %.1f x wider)\n", shAll.n, shAll.en, shAll.mu, shAll.sigma, 100 * shAll.ft, shAll.dt, shAll.rt);
@@ -216,13 +212,13 @@ void eta(TString expFile, TString simFile, TString outdir = ".", Int_t order = 3
 		printf("simulation closure 0-30%%: fitted %.0f +- %.0f, true %.0f -> %.2f +- %.2f\n", rs.N, rs.eN, shAll.n, rs.N / shAll.n, rs.eN / shAll.n);
 	}
 
-	// ---- beta-cut correction at the photon energies of eta pairs: toy decay of generated eta, photons in the calorimeter
+	// beta-cut correction at the photon energies of eta pairs: toy decay of generated eta, photons in the calorimeter
 	// (polar angle 16-45 deg, both above the threshold); per-photon ratio sim/exp of the tag-and-probe efficiency
 	Double_t betaCorr[kCent] = { 1, 1, 1 }, eBeta = 0;
 	TH2 * hBE = fy ? (TH2 *) fy->Get("hBetaEff_exp") : nullptr, * hBS = fy ? (TH2 *) fy->Get("hBetaEff_sim") : nullptr;
 	if (hBE && hBS && hGen) {
 		const Double_t tpE[10] = { 0, 150, 200, 250, 300, 400, 500, 650, 800, 5000 };
-		// the simulated efficiencies are statistically limited per centrality: use the centrality-averaged ratio sim/exp per energy bin
+		// centrality-averaged ratio sim/exp per energy bin
 		Double_t rE[9], eR[9];
 		for (Int_t e = 0; e < 9; e++) {
 			Double_t sw = 0, swr = 0;
@@ -269,7 +265,7 @@ void eta(TString expFile, TString simFile, TString outdir = ".", Int_t order = 3
 		delete hG;
 	}
 
-	// ---- yields: per centrality (pt integrated) and per pt bin (0-30 %)
+	// yields: per centrality (pt integrated) and per pt bin (0-30 %)
 	TFile * out = TFile::Open(outdir + "/eta" + tag + ".root", "RECREATE");
 	TH1D * hMultEta = new TH1D("hEtaMult", ";centBin (3: 0-30%);N_{#eta} per event (4#pi)", 4, 0, 4);
 	TH1D * hAccEta  = new TH1D("hEtaAcc", ";centBin (3: 0-30%);N_{#eta} per event in the rapidity range", 4, 0, 4);
@@ -361,7 +357,7 @@ void eta(TString expFile, TString simFile, TString outdir = ".", Int_t order = 3
 	printf("\npeak position per pt bin (free shift, simulated width):\n"); for (auto & l : peakLines) printf("%s\n", l.Data());
 	can.SaveAs(outdir + "/eta_fit" + tag + ".png"); canPt.SaveAs(outdir + "/eta_fit_pt" + tag + ".png");
 
-	// ---- isotropic thermal source at midrapidity (TAPS convention): d2N/dpt dy = C pt mt cosh(y) exp(-mt cosh(y) / T),
+	// isotropic thermal source at midrapidity (TAPS convention): d2N/dpt dy = C pt mt cosh(y) exp(-mt cosh(y) / T),
 	// fitted to the pt spectrum averaged over the rapidity range; its 4pi fraction is the alternative extrapolation
 	auto thermal = [](Double_t pt, Double_t y, Double_t T) { const Double_t mt = TMath::Sqrt(pt * pt + kMEta * kMEta); return pt * mt * TMath::CosH(y) * TMath::Exp(-(mt * TMath::CosH(y) - kMEta) / T); };
 	TF1 fB("fB", [&](Double_t * x, Double_t * p) { Double_t sum = 0; const Int_t n = 20; for (Int_t i = 0; i < n; i++) sum += thermal(x[0], kYMin + (i + 0.5) * (kYMax - kYMin) / n, p[1]); return p[0] * sum / n; }, 0, 1200, 2);

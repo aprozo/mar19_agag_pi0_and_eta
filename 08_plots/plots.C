@@ -1,4 +1,4 @@
-// Final pi0 plots in the thesis style (ch. 5): invariant mass, pt spectra with Boltzmann fits, inverse slopes, dN/dy,
+// pi0 plots: invariant mass, pt spectra with Boltzmann fits, inverse slopes, dN/dy,
 // multiplicity per participant, v1 and v2 vs y, pt and centrality; transport models and charged pions as cross-checks.
 //   root -l -b -q 'plots.C+("<ana dir>","<charged-pion dir or empty>","<model files prefix>","<out dir>"[,"<system label>"])'
 // charged-pion dir: pions_pt_C0_C0.root, pi0_from_pip_pim.root, chargedPionFlow.root (cross-check; empty: none); models: <prefix>_{urqmd_cascade,urqmd_eos,gibuu}.root
@@ -144,7 +144,7 @@ void spectra(TFile * fs, TFile * fy, TFile * fsim)
 		TLegend * l = leg(0.3, 0.16, 0.75, 0.36, 0.04);
 		for (Int_t i = 0; i < kC; i++) {
 			TH1 * h = (TH1 *) fs->Get(Form("%s_c%d", hn[q], i)), * hs = (TH1 *) fs->Get(Form("%s_c%d_sys", hn[q], i));
-			if (!h) h = (TH1 *) fy->Get(Form("%s_c%d", hn[q], i)); // no systematics yet
+			if (!h) h = (TH1 *) fy->Get(Form("%s_c%d", hn[q], i)); // without systematics
 			TGraphErrors * g = new TGraphErrors(), * gr = new TGraphErrors(), * gf = new TGraphErrors();
 			for (Int_t b = 1; b <= h->GetNbinsX(); b++) if (h->GetBinContent(b) > 0 && h->GetBinError(b) < 15) {
 				const Double_t y = h->GetBinCenter(b), v = h->GetBinContent(b), e = h->GetBinError(b), es = hs ? hs->GetBinError(b) : 0;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Same/mixed pair histograms (virgo host shell).
+# Same/mixed pair histograms.
 #   bash run.sh <ag158ag|ag123ag> set <SET>        histograms of a set (REF or parameters/<SET>.conf): simulation,
 #                                                 embedding, photon-efficiency ratio, data
 #   bash run.sh <ag158ag|ag123ag> eta              histograms of the injected eta sample (ETA_INJECTED)
@@ -14,7 +14,7 @@ usage="usage: bash run.sh <dataset> set <SET>
        bash run.sh <dataset> submit <tag> <analysis dir> <tree list> <files/job> <merged file> [missing|all|test] [emb]"
 [ $# -ge 2 ] || { echo "$usage"; exit 1; }
 
-# ---- arguments and data set
+# arguments and data set
 export DATASET=$1
 command=$2
 shift 2
@@ -57,7 +57,7 @@ submit_production() {
   fi
   if [ ! -s $job_list ]; then echo "===> $tag: nothing to submit"; return; fi
   echo "===> $tag: $(wc -l < $job_list) jobs -> $output_dir"
-  export OUTPUTDIR=$output_dir FILENAME=$tag PROGRAM=photons_to_histograms PAR5=$conf PAR6=$embedding PAR7=
+  export DEFALL OUTPUTDIR=$output_dir FILENAME=$tag PROGRAM=photons_to_histograms PAR5=$conf PAR6=$embedding PAR7=
   local resources=${RESOURCES:-$DATA_RESOURCES}
   export JOBARRAYFILE=jobarray_${DATASET}_$tag.dat FILELIST=$job_list NFILESPERJOB=1
   export SLURM_SINGULARITY_CONTAINER=$SIF SBATCH_JOB_NAME=${JOBPREFIX}$tag
@@ -68,7 +68,7 @@ submit_production() {
 production() {
   local tag=$1 analysis_dir=$2 tree_list=$3 files_per_job=$4 merged_file=$5 mode=${6:-missing} embedding=${7:-}
   if [ -z "$DRY" ]; then
-    build_program $step_dir photons_to_histograms $step_dir/defall.sh || return 1
+    build_program $step_dir photons_to_histograms $DEFALL || return 1
   fi
   submit_production $tag $analysis_dir $tree_list $files_per_job $mode "$embedding" || return 1
   wait_for_jobs ${JOBPREFIX}$tag

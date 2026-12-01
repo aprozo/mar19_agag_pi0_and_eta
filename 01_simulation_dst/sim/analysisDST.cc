@@ -93,8 +93,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     gHades->getSrcKeeper()->addSourceFile("sendScript_SL.sh");
 
 
-    //####################################################################
-    //######################## CONFIGURATION #############################
+    // configuration
     printf("Setting configuration...+++\n");
 
     HRuntimeDb *rtdb = gHades -> getRuntimeDb();
@@ -109,7 +108,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     TString beamtimeTrack="mar19"; // highmult = apr12, lowmult = aug14 used for  track params
 
 
-    //-------------- Default Settings for the File names -----------------
+    // Default Settings for the File names
 
     TString baseDir = outdir;
     if(!baseDir.EndsWith("/")) baseDir+="/";
@@ -139,7 +138,6 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     Bool_t doRICHDeltaElectron= kFALSE; // kFALSE : suppress inserted delta electrons
     Bool_t doReverseField     = kFALSE; // kTRUE : switch magnet polarity
 
-    //--------------------------------------------------------------------
     // switch off unwanted categories in the poutput
     Cat_t notPersistentCat[] =
     {
@@ -151,7 +149,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
 	//catRichHit,
 	//catRichCal,
 	catMdcRaw,
-	catMdcCal1,   // changed
+	catMdcCal1,
 	catMdcCal2, catMdcHit,
 	catMdcClusInf,
 	catMdcSeg,
@@ -162,11 +160,11 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
         //catEmcCluster
 
 	catTofRaw,
-	catTofHit,     // changed
-	catTofCluster, // changed
+	catTofHit,
+	catTofCluster,
 
 	catRpcRaw,
-	//catRpcHit, catRpcCluster: kept (RPC veto studies)
+	//catRpcHit, catRpcCluster,
 	catRpcCal,
 
 	catRKTrackB, catSplineTrack,
@@ -175,18 +173,15 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
         catParticleMdc,
 	catWallRaw, catWallOneHit, catWallCal,
 
-	//catMdcGeantRaw,  changed for Behruz 17.12.2025
+	//catMdcGeantRaw,
 	catTofGeantRaw,catRpcGeantRaw,catEmcGeantRaw,catWallGeantRaw,
 	catStartGeantRaw,catRichGeantRaw,catRichGeantRaw+1,catRichGeantRaw+2
 
     };
-    //--------------------------------------------------------------------
-
-    //####################################################################
-    //####################################################################
 
 
-    //------------- Operations on the filenames --------------------------
+
+    // Operations on the filenames
     TString rootSuffix =".root";
     TString nFile;    // needed to build outputfile
     TString dirname;  // needed for datasource
@@ -213,7 +208,6 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
 	}
 	*/
 
-	//------------------------------------------------------------
 	// build out file name. In case of mult inputs
 	// files can be recycled. In this case taking the
 	// first file to derive the outfile name is not sufficient.
@@ -246,7 +240,6 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
 	}
 
 	firstfile = Form("%s%s_1.root",firstfile.Data(),fileNum.Data());
-	//------------------------------------------------------------
 
 	nFile     = gSystem->BaseName(firstfile.Data());
 	filename  = inFile;
@@ -271,7 +264,6 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
 	cout<<"Creating output qadir :"<<outDirQA.Data()<<endl;
 	gSystem->Exec(Form("mkdir -p %s",outDirQA.Data()));
     }
-    //--------------------------------------------------------------------
 
 
 
@@ -284,8 +276,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     {1,1,1,1},
     {1,1,1,1} };
 
-    // recommendations from Vladimir+Olga
-    // according to params from 28.04.2011
+    // params from 28.04.2011
     Int_t nLayers[6][4] = {
 	{6,6,5,6},
 	{6,6,5,6},
@@ -338,8 +329,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
 	}
     }
 
-    //--------------------------------------------------------------------
-    // ----------- Build TASK SETS (using H***TaskSet::make) -------------
+    // Build TASK SETS (using H***TaskSet::make)
     HStartTaskSet        *startTaskSet        = new HStartTaskSet();
     HRich700TaskSet      *richTaskSet         = new HRich700TaskSet();
     HRpcTaskSet          *rpcTaskSet          = new HRpcTaskSet();
@@ -379,7 +369,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     HTask *wallTasks          = wallTaskSet        ->make("simulation");
     HTask *rpcTasks           = rpcTaskSet         ->make("simulation");
     HTask *emcTasks           = emcTaskSet         ->make("simulation");
-    // ECAL cluster finder as in the gen6 data production (sim used the defaults: +-0.6 ns, no cell cut, 3 sigma RPC time)
+    // ECAL cluster finder: data settings
     {
 	HEmcClusterF* clFinder = (HEmcClusterF*) emcTasks->getTask("emc.clusf");
 	clFinder->setRpcMatchingParDThDPh(3.6);
@@ -405,13 +395,13 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     }
 
 
-    //----------------SPLINE and RUNGE TACKING----------------------------------------
+    // SPLINE and RUNGE TACKING
     HSplineTaskSet         *splineTaskSet       = new HSplineTaskSet("","");
     HTask *splineTasks     = splineTaskSet      ->make("","spline,runge");
 
     HParticleCandFiller    *pParticleCandFiller = new HParticleCandFiller   ("particlecandfiller","particlecandfiller","");
-    pParticleCandFiller->setFillMdc(kFALSE); // new : testing close pair
-    //pParticleCandFiller->setDoMDCdEdxCorr(kFALSE); // new dev
+    pParticleCandFiller->setFillMdc(kFALSE);
+    //pParticleCandFiller->setDoMDCdEdxCorr(kFALSE);
 
     HParticleTrackCleaner  *pParticleCleaner    = new HParticleTrackCleaner ("particlecleaner"   ,"particlecleaner");
     HParticleVertexFind    *pParticleVertexFind = new HParticleVertexFind   ("particlevertexfind","particlevertexfind",kTRUE);
@@ -419,7 +409,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
 
 
 
-    //----------------------- Quality Assessment -------------------------
+    // Quality Assessment
     HQAMaker *qaMaker =0;
     if (!outDirQA.IsNull())
     {
@@ -433,11 +423,11 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
 
 
 
-    //------------------------ Master task set ---------------------------
+    // Master task set
     HTaskSet *masterTaskSet = gHades->getTaskSet("all");
 
     masterTaskSet->add(startTasks);
-    masterTaskSet->add(new HStartHitsSimulator("HStartHitsSimulator", "HStartHitsSimulator"));  // changed for Behruz
+    masterTaskSet->add(new HStartHitsSimulator("HStartHitsSimulator", "HStartHitsSimulator"));
     masterTaskSet->add(mdcTasks);   // has to be before EMC,SHOWER,WALL
     masterTaskSet->add(tofTasks);
     masterTaskSet->add(wallTasks);
@@ -465,12 +455,10 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     HStart2HitFSim* starthitf = HStart2HitFSim::getHitFinder() ;
     if(starthitf) starthitf->setResolution(0.1);    // 100 ps start res
 
-    //--------------------------------------------------------------------
     // find best initial params for segment fit (takes long!)
     if(doExtendedFit) {
  	HMdcTrackDSet::setCalcInitialValue(1);  // -  1 : for all clusters 2 : for not fitted clusters
     }
-    //--------------------------------------------------------------------
 
     if (!gHades->init()){
 	Error("init()","Hades did not initialize ... once again");
@@ -478,15 +466,13 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     }
 
 
-    //--------------------------------------------------------------------
-    //----------------- Set not persistent categories --------------------
+    // Set not persistent categories
     HEvent *event = gHades->getCurrentEvent();
 
     for(UInt_t i=0;i<sizeof(notPersistentCat)/sizeof(Cat_t);i++){
 	HCategory *cat = ((HCategory *)event->getCategory(notPersistentCat[i]));
 	if(cat)cat->setPersistency(kFALSE);
     }
-    //--------------------------------------------------------------------
     if(doTree){
 	// output file
 	gHades->setOutputFile((Text_t*)outFile.Data(),"RECREATE","Test",2);

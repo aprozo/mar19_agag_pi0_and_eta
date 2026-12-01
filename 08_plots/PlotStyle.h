@@ -1,4 +1,4 @@
-// Common style of the final plots (thesis ch. 5): colours, frames, systematic boxes, legends.
+// plot style: colours, frames, systematic boxes, legends
 #pragma once
 #include "TFile.h"
 #include "TH1D.h"

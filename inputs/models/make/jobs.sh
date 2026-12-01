@@ -1,11 +1,11 @@
 #!/bin/bash
-# Transport-model flow histograms (agag_<1230|1580>_{urqmd_cascade,urqmd_eos,gibuu}.root) on the virgo farm, host shell:
+# Transport-model flow histograms (agag_<1230|1580>_{urqmd_cascade,urqmd_eos,gibuu}.root) on the batch farm:
 #   bash jobs.sh [submit]      job array of modelFlow.C over the model event files; then bash merge.sh
 here=$(cd $(dirname $0) && pwd)
 . $here/../../../common/env.sh || exit 1   # R, SIF, LUSTRE_USER, UNIGEN
 L=/lustre/hades/user/$LUSTRE_USER/sub/flow_models; O=/lustre/hades/user/$LUSTRE_USER/flow_models/parts; S=/lustre/hades/user/sudol
 mkdir -p $L/lists $L/log $O; : > $L/jobs.dat
-rsync -a $here/modelFlow.C $here/load.C $here/job.sh $R/common/defall.sh $L/; rsync -a $UNIGEN/ $L/unigen/
+rsync -a $here/modelFlow.C $here/load.C $here/job.sh $L/; rsync -a $UNIGEN/ $L/unigen/
 # 1.23: UrQMD cascade and EoS (y_cm frame of the files: 0.741), GiBUU (cm frame)
 for i in $(seq 0 14); do echo "$S/urqmd/UniGen/agag123_urqmd_cascade_UniGen.root $O/agag_1230_urqmd_cascade_$i.root 0.741 $((i*1900000)) 1900000"; done >> $L/jobs.dat
 for i in $(seq 0 4); do echo "$S/urqmd/AgAg1230MeV_EOS1/UniGen/agag123_urqmd_EOS1_UniGenTot.root $O/agag_1230_urqmd_eos_$i.root 0.741 $((i*1000000)) 1000000"; done >> $L/jobs.dat

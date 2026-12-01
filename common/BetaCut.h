@@ -16,8 +16,7 @@ inline Int_t getBetaEBin(Float_t e) { Int_t b = 0; while (b < kBetaEBins - 1 && 
 struct BetaCut {
 	TH2 * mean[kBeamBins] = { nullptr }, * sigma[kBeamBins] = { nullptr };
 	Bool_t ok = kFALSE;
-	// fill: cells without an own window take the median mean and sigma of the fitted cells of their sector in that energy bin
-	// (simulation table: cells with too few simulated photons for a fit would otherwise lose all photons, while the data keep them)
+	// fill: cells without an own window take the sector median of the fitted cells in that energy bin
 	BetaCut(const TString & file, Bool_t fill = kFALSE) {
 		TFile * f = TFile::Open(file);
 		if (!f || f->IsZombie()) { std::cout << "BetaCut: no " << file << " -> no beta cut" << std::endl; return; }

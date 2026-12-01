@@ -14,12 +14,8 @@ public:
 		pool.push_back(event);
 		if (pool.size() > depth) pool.pop_front();
 	}
-	// f(current photon, photon from an older event, weight): the weight gives the event as many mixed pairs as it has
-	// same-event pairs, n(n-1)/2. The mixed sample then has the class composition of the same-event sample; with mix()
-	// classes with few events (pools not full) and low photon multiplicities are under-weighted.
-	// pend = kTRUE: an event that finds its pool empty (first of its class) is mixed with the next event of the class instead
-	// of getting no mixed pairs (only classes with a single event stay unmixed). Matters when the classes are many compared
-	// with the events of a job, e.g. the simulation split into sector-drop patterns (Quality.h).
+	// f(current photon, photon from an older event, weight): each event gets as many mixed pairs as same-event pairs, n(n-1)/2.
+	// pend = kTRUE: an event that finds its pool empty is mixed with the next event of its class.
 	template <class F> void mixNorm(Long64_t key, const std::vector<T> & event, F f, Bool_t pend = kFALSE) {
 		auto & pool = pools[key];
 		size_t np = 0;

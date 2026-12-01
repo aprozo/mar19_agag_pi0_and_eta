@@ -1,5 +1,5 @@
 #!/bin/bash
-# Photon (+ lepton) trees from DSTs (virgo host shell): submit, wait for the jobs, write the tree list.
+# Photon (+ lepton) trees from DSTs: submit, wait for the jobs, write the tree list.
 #   bash run.sh <ag158ag|ag123ag> <exp|emb|gen23> [missing|all|test]
 # exp: data; emb: pi0 embedding; gen23: gen2.3 sim (own sim trees: 01_simulation_dst).
 # missing: only jobs without output (default); all: every job; test: one file, 500 events, output in <dir>_test.
@@ -8,7 +8,7 @@
 usage="usage: bash run.sh <dataset> <exp|emb|gen23> [missing|all|test]"
 [ $# -ge 2 ] || { echo "$usage"; exit 1; }
 
-# ---- arguments and data set
+# arguments and data set
 export DATASET=$1
 sample=$2
 mode=${3:-missing}
@@ -17,8 +17,7 @@ cd $step_dir
 . ../common/env.sh || exit 1
 . ../common/chain.sh
 
-# ---- sample settings: tree mode (1 data, 0 sim/embedding), files per job, output dir and file prefix, tree list
-#   (gen2.3: prefix mg of the existing trees)
+# sample settings: tree mode (1 data, 0 sim/embedding), files per job, output dir, file prefix, tree list
 case $sample in
   exp)   tree_mode=1; files_per_job=25; tree_dir=$PHOTONS_EXP;     prefix=exp; tree_list=$LIST_EXP ;;
   emb)   tree_mode=0; files_per_job=25; tree_dir=$TREES_EMB;       prefix=emb; tree_list=$LIST_EMB ;;
@@ -51,7 +50,7 @@ if [ -n "$DRY" ]; then
   exit 0
 fi
 
-# ---- DST list of the data set (created when missing)
+# DST list of the data set (created when missing)
 mkdir -p lists/$DATASET
 dst_list=lists/$DATASET/dst_$prefix.list
 if [ ! -s $dst_list ]; then
@@ -59,15 +58,15 @@ if [ ! -s $dst_list ]; then
   echo "===> created $dst_list ($(wc -l < $dst_list) files)"
 fi
 
-# ---- build
-build_program $step_dir exp_sim_to_photons $step_dir/defall.sh || exit 1
+# build
+build_program $step_dir exp_sim_to_photons $DEFALL || exit 1
 
-# ---- inputs on lustre: tree-step calibration start and parameters (read as ../parameters.conf)
+# inputs on lustre: tree-step calibration start and parameters (read as ../parameters.conf)
 mkdir -p $SUBMISSIONBASE/corr
 rsync -a $R/inputs/trees/ $SUBMISSIONBASE/corr/
 write_tree_parameters $SUBMISSIONBASE/parameters.conf $SUBMISSIONBASE/corr
 
-# ---- job list: one comma separated DST list per job
+# job list: one comma separated DST list per job
 job_list=$SUBMISSIONBASE/jobs_$mode.list
 if [ $mode = test ]; then
   head -1 $dst_list > $job_list
@@ -79,8 +78,8 @@ fi
 if [ ! -s $job_list ]; then echo "===> nothing to submit"; exit 0; fi
 echo "===> $sample: $(wc -l < $job_list) jobs -> $tree_dir"
 
-# ---- submit (sendScript.sh: HADES template), wait, tree list
-export OUTPUTDIR=$tree_dir FILENAME=$prefix PROGRAM=exp_sim_to_photons PAR5=$tree_mode PAR6=$events PAR7=
+# submit, wait, tree list
+export DEFALL OUTPUTDIR=$tree_dir FILENAME=$prefix PROGRAM=exp_sim_to_photons PAR5=$tree_mode PAR6=$events PAR7=
 export RESOURCES="--mem=4000 --time=0-6:00:00"
 export JOBARRAYFILE=jobarray_trees_${DATASET}_$prefix.dat FILELIST=$job_list NFILESPERJOB=1
 export SLURM_SINGULARITY_CONTAINER=$SIF SBATCH_JOB_NAME=${JOBPREFIX}trees_$prefix

@@ -8,14 +8,11 @@ int main(int argc, char **argv)
 {
     TROOT Analysis("exp_sim_to_photons","Compiled analysis macro filling the photon tree");
     
-    // argc is the number of arguments in char* array argv
-    // CAUTION: argv[0] contains the progname
-    // argc has to be nargs+1
     std::cout<<argc<<" Arguments: "<<std::endl;
-    if(argc>1) std::cout<<"input filename   = "<<argv[1]<<std::endl; // input filename
-    if(argc>2) std::cout<<"output filename  = "<<argv[2]<<std::endl; // output filename
-    if(argc>3) std::cout<<"sim/exp          = "<<(atoi(argv[3])==0?"SIMULATION":(atoi(argv[3])==2?"EXPERIMENT, leptons only":"EXPERIMENT"))<<std::endl; // Is experiment?
-    if(argc>4) std::cout<<"number of events = "<<argv[4]<<std::endl; // Number of events
+    if(argc>1) std::cout<<"input filename   = "<<argv[1]<<std::endl;
+    if(argc>2) std::cout<<"output filename  = "<<argv[2]<<std::endl;
+    if(argc>3) std::cout<<"sim/exp          = "<<(atoi(argv[3])==0?"SIMULATION":(atoi(argv[3])==2?"EXPERIMENT, leptons only":"EXPERIMENT"))<<std::endl;
+    if(argc>4) std::cout<<"number of events = "<<argv[4]<<std::endl;
     
     
     TString nEvents       ;

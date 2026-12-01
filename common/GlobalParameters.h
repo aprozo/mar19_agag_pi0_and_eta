@@ -1,6 +1,6 @@
 #pragma once
 // Analysis parameters: "KEY value [# comment]" lines, '#' comment lines. Defaults and meaning: parameters/REF.conf.
-// A key missing in the file takes the fallback below (files written before REF.conf held every key) with a warning;
+// A key missing in the file takes the fallback below with a warning;
 // MIDRAPIDITY then comes from the environment (datasets/<ds>.conf), N_PT_BINS has none (0: yields.C stops).
 #include "TString.h"
 #include <cmath>
@@ -58,8 +58,7 @@ public:
 	char QUALITY_FILE[256] = "";              // run/sector/cell quality list (common/Quality.h; calibration input), required by the pair step
 	Int_t QUALITY_CELLS;                      // 1: also drop photons at dead cells of the list (data and simulation)
 	Int_t QUALITY_DAY;                        // > 0: only beam-time bins of this day (simulation with the dead-cell masks of the embedding day)
-	Int_t QUALITY_SIMBLOCK;                   // > 0: simulation draws a beam-time bin every QUALITY_SIMBLOCK events (not per event), so that mixing pools
-	                                          // hold events with the same cell masks, as in the time-ordered data; 0: one draw per event
+	Int_t QUALITY_SIMBLOCK;                   // > 0: simulation draws a beam-time bin every QUALITY_SIMBLOCK events; 0: one draw per event
 	Bool_t sectorOn(Int_t s) const { const Bool_t on[6] = { SECTOR_0, SECTOR_1, SECTOR_2, SECTOR_3, SECTOR_4, SECTOR_5 }; return s >= 0 && s < 6 && on[s]; }
 
 	Int_t N_PT_BINS, N_Y_BINS, N_PHI_BINS, N_Y_FLOW_BINS, N_PT_FLOW_BINS, CLUSTER_SIZE_CUT;
@@ -78,9 +77,9 @@ public:
 	char EP_EFF_FILE[256] = "";               // emb.root with embVT<n>_c<cent>: event-plane dependence of the photon efficiency, weights of the flow histograms (data); empty: off
 	Int_t CLOSURE_SMOOTH;                     // 1: closure as a straight line in pt; 2: times a straight line in rapidity
 	Float_t BOLTZ2_R, BOLTZ2_F;               // two-slope Boltzmann with < 6 pt points: T2/T1 and fraction of the T2 component fixed (PARAMS of the conf)
-	Float_t PT_MIN;                           // (y, pt) bins below this pt [MeV/c] are not used (S/B 1-4 %, not stable)
+	Float_t PT_MIN;                           // (y, pt) bins below this pt [MeV/c] are not used
 	Float_t EMB_ESIGMA;                       // |E - E_true| < EMB_ESIGMA * sigma_E in the single-photon efficiency (embedding, sim)
-	Float_t Y_FIT_MIN, Y_FIT_MAX;             // rapidity range used for the 4pi multiplicity (well inside the acceptance)
+	Float_t Y_FIT_MIN, Y_FIT_MAX;             // rapidity range used for the 4pi multiplicity
 	Float_t NORM_MIN, NORM_MAX, WINDOW_SIGMA; // mixed-event normalisation sideband [MeV], pi0 integration window [sigma]
 	Bool_t SECTOR_0, SECTOR_1, SECTOR_2, SECTOR_3, SECTOR_4, SECTOR_5;
 	char PATH_TO_CORRECTION_DATA[256] = "";

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Own simulation with the data ECAL cluster settings (virgo host shell): DSTs -> photon trees in the same job.
+# Own simulation with the data ECAL cluster settings: DSTs -> photon trees in the same job.
 #   bash run.sh <ag158ag|ag123ag> <production> [missing|all|test]     submit, wait for the jobs
 #   bash run.sh <ag158ag|ag123ag> lists                               tree lists of the sim and injected-eta productions
 # <production>: name from SIM_PRODUCTIONS / ETA_PRODUCTIONS of the data set, or any name with INPUTS given.
@@ -7,13 +7,13 @@
 # Output: <tree dir>/<production>_<n>.root, tree dir SIM_TREE_OUTPUT_DIR of the conf or $SIM_OWN_DIR/<production>/trees;
 # KEEP_DST=1 (default): DSTs kept in $SIM_OWN_DIR/<production>/root.
 # missing: only jobs without output (default); all: every job; test: one job, 500 events, outputs in <dir>_test.
-# hydra2-7.3 (sim/defall.sh): the tree program is built for it as exp_sim_to_photons_hydra73 (02_photon_trees/build_hydra73).
+# hydra2-7.3 (DEFALL_SIM); tree program built as 02_photon_trees/exp_sim_to_photons_hydra73.
 # Environment: NPER (inputs per job, default 1), NEVENTS (events per input, default 100000), NJOBS, TREEDIR (other tree dir),
 #   SUBMISSION_BASE (submission area), JOBPREFIX (job-name prefix).
 usage="usage: bash run.sh <dataset> <production> [missing|all|test]\n       bash run.sh <dataset> lists"
 [ $# -ge 2 ] || { echo -e "$usage"; exit 1; }
 
-# ---- arguments and data set
+# arguments and data set
 export DATASET=$1
 production=$2
 mode=${3:-missing}
@@ -28,7 +28,7 @@ if [ $production = lists ]; then
   exit 0
 fi
 
-# ---- job settings
+# job settings
 production_tree_dir=${SIM_TREE_OUTPUT_DIR:-$SIM_OWN_DIR/$production/trees}
 tree_dir=${TREEDIR:-$production_tree_dir}
 dst_dir=$SIM_OWN_DIR/$production/root
@@ -63,19 +63,19 @@ if [ -n "$DRY" ]; then
   exit 0
 fi
 
-# ---- build: analysisDST and the tree program, both with hydra2-7.3
+# build: analysisDST and the tree program (hydra2-7.3)
 tree_program=exp_sim_to_photons_hydra73
-build_program $step_dir/sim analysisDST $step_dir/defall.sh || exit 1
-build_program $R/02_photon_trees $tree_program $step_dir/defall.sh "APP_NAME=$tree_program BUILD_DIR=./build_hydra73" || exit 1
+build_program $step_dir/sim analysisDST $DEFALL_SIM || exit 1
+build_program $R/02_photon_trees $tree_program $DEFALL_SIM "APP_NAME=$tree_program BUILD_DIR=./build_hydra73" || exit 1
 
-# ---- inputs on lustre: tree program, its calibration start and parameters (read as ../parameters.conf)
+# inputs on lustre: tree program, its calibration start and parameters (read as ../parameters.conf)
 mkdir -p $SUBMISSIONBASE/corr $job_dir
 [ $dst_dir = - ] || mkdir -p $dst_dir
 rsync -a --exclude 'build*' --exclude lists ../02_photon_trees $SUBMISSIONBASE/
 rsync -a $R/inputs/trees/ $SUBMISSIONBASE/corr/
 write_tree_parameters $SUBMISSIONBASE/parameters.conf $SUBMISSIONBASE/corr
 
-# ---- job list: one input file per job (output <production>_<n>.root, as sendScript.sh names it)
+# job list: one input file per job (output <production>_<n>.root, as sendScript.sh names it)
 job_list=$SUBMISSIONBASE/jobs_$mode.list
 rm -f $job_dir/*
 if [ $mode = test ]; then
@@ -88,8 +88,8 @@ fi
 if [ ! -s $job_list ]; then echo "===> nothing to submit"; exit 0; fi
 echo "===> $production: $(wc -l < $job_list) jobs -> $tree_dir (DSTs: $dst_dir)"
 
-# ---- submit (sendScript.sh: HADES template), wait
-export OUTPUTDIR=$tree_dir FILENAME=$production PROGRAM=simDstToTree.sh
+# submit, wait
+export DEFALL=$DEFALL_SIM OUTPUTDIR=$tree_dir FILENAME=$production PROGRAM=simDstToTree.sh
 export PAR5=$events PAR6=$SUBMISSIONBASE/02_photon_trees/$tree_program PAR7=$dst_dir
 export RESOURCES="--mem=4000 --time=0-8:00:00 --partition main"
 export JOBARRAYFILE=jobarray_dst_${DATASET}_$production.dat FILELIST=$job_list NFILESPERJOB=1

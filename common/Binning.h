@@ -1,6 +1,6 @@
 #ifndef __BINNING__
 #define __BINNING__
-// Fine binning of the diphoton histograms; yields and flow are rebinned from these, so binning variations need no re-run.
+// Fine binning of the diphoton histograms; yields and flow are rebinned from these.
 const Int_t kCent = 3;                                           // 0-10, 10-20, 20-30 %
 const Int_t kMassBins = 200; const Double_t kMassMin = 0, kMassMax = 800;      // 4 MeV
 const Int_t kPtBins = 48;    const Double_t kPtMin = 0, kPtMax = 1200;        // 25 MeV/c

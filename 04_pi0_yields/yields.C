@@ -1,11 +1,11 @@
-// pi0 yields from diphoton histograms (thesis 4.7, 5.1). Identical procedure for experiment and simulation.
+// pi0 yields from diphoton histograms (thesis 4.7, 5.1), experiment and simulation.
 //   root -l -b -q 'yields.C+("exp_hists.root","sim_hists.root","parameters.conf","outdir")'
 // 1. per (pt, y) bin the same-event spectrum is fitted with  N*T(m - shift) (x) Gauss(smear) + k*mixed*(1 + b*(m-135)/100):
 //    T = mass distribution of true pi0 pairs in the simulation (core + wings + low-mass tail), per pt bin
 //    (SIGNAL_SHAPE 1, 2: Crystal Ball, alpha and n from the true pairs of the pt bin, mean and sigma in place of shift and smearing);
 //    mixed = event-mixing template, corrected by the background/mixed ratio of the simulation (BKG_MODEL), with scale
 //    and slope free in every bin
-// 2. shift and smearing are then fixed to a straight line in pt (per rapidity bin) and the fit is repeated: smooth yields
+// 2. shift and smearing fixed to a straight line in pt (per rapidity bin), fit repeated
 //    (TEMPLATE_NARROW 1, data: pt bins whose y-integrated core is narrower than the simulated one get the template scaled
 //    by sigma_data/sigma_sim and no smearing; 2: the same per (y, pt) bin, data/sim core width of the bin below 1 by > 2 sigma)
 // 3. acc x eff = all truth-matched simulated pairs / generated pi0 (BR included); the same fit on
@@ -59,9 +59,7 @@ Double_t sidebandNorm(TH1 * same, TH1 * mix, Double_t lo, Double_t hi)
 	return m > 0 ? same->Integral(b1, b2) / m : 0;
 }
 
-// Signal template: mass distribution of true pi0 pairs in the simulation (density per MeV, normalised to ALL true pairs).
-// The pi0 peak is a narrow core on broad wings and a low-mass tail (leakage, conversions, cluster overlaps); a function
-// with a free width follows the core and gives the wings to the background (20 % loss in the simulation).
+// Signal template: mass distribution of true pi0 pairs in the simulation (density per MeV, normalised to all true pairs)
 const Int_t kNT = 100;         // 4 MeV bins, 0-400 MeV
 const Double_t kTBin = 4;
 struct Template {
@@ -174,7 +172,7 @@ FitOut fitSpectrum(TH1D * same, TH1D * mix, const Template & tmpl, const Peak & 
 		f->SetParLimits(4, -0.6, 0.6);
 		if (gBkgPol >= 2) f->SetParLimits(5, -0.3, 0.3); else f->FixParameter(5, 0);
 		if (gBkgPol >= 3) { f->SetParameter(6, 0); f->SetParLimits(6, -0.3, 0.3); } else f->FixParameter(6, 0);
-		{ // step sizes: the function is static, so without this they would be the errors of the previous fit
+		{ // reset step sizes (static function)
 			const Double_t e[7] = { 0.1 * TMath::Abs(n0) + 10, 0.5, 0.5, 0.01 * k0, 0.01, 0.01, 0.01 };
 			f->SetParErrors(e);
 		}
@@ -223,8 +221,7 @@ struct Sample {
 	TH1D * mixCorrPt[kCent][4] = {};                        // same in pt ranges (RSIM_PT): the low-mass correlation falls with pt
 };
 
-// Background/mixed ratio of the simulation as a smooth function of mass: 4th-order polynomial over 24-400 MeV
-// (the 20 MeV bins scatter by 0.1-0.3 %); 1 above 400 MeV and where the fit fails
+// Background/mixed ratio of the simulation: pol4 over 24-400 MeV; 1 above 400 MeV and where the fit fails
 void smoothRatio(TH1D * h)
 {
 	for (Int_t b = 1; b <= h->GetNbinsX(); b++) if (h->GetBinContent(b) <= 0 || h->GetBinCenter(b) > 400) { h->SetBinContent(b, 1.); h->SetBinError(b, 0.); }
@@ -248,8 +245,7 @@ void templates(Sample & sim, Sample & exp, const GlobalParameters & par)
 			expected[c]->SetBinContent(iy + 1, ipt + 1, truth->Integral(0, truth->GetNbinsX() + 1, ipt * rPt + 1, (ipt + 1) * rPt, iy * rY + 1, (iy + 1) * rY));
 		TH1D * all = truth->ProjectionX("tall");
 		sim.tInt[c].set(all); exp.tInt[c] = sim.tInt[c];
-		{ // mixed-event background does not reproduce the same-event background by ~0.7 % below 220 MeV (simulation truth):
-		  // R(m) = (same - true pi0 pairs)/mixed, normalised at 220-400 MeV, 20 MeV bins
+		{ // R(m) = (same - true pi0 pairs)/mixed, normalised at 220-400 MeV, 20 MeV bins
 			TH1D * rs = ((TH3F *) sim.file->Get(Form("same_c%d", c)))->ProjectionX(Form("rs%d", c));
 			TH1D * rm = ((TH3F *) sim.file->Get(Form("mix_c%d", c)))->ProjectionX(Form("rm%d", c));
 			rs->Add(all, -1); rs->Rebin(5); rm->Rebin(5);
@@ -363,8 +359,8 @@ void extract(Sample & s, const GlobalParameters & par, const TString & outdir, T
 			const Int_t r = pt < kRsimPt[1] ? 0 : pt < kRsimPt[2] ? 1 : pt < kRsimPt[3] ? 2 : 3;
 			gMixCorr = s.mixCorrPt[c][r] ? s.mixCorrPt[c][r] : s.mixCorr[c];
 		};
-		// pass 1: shift and smearing of the template free, rapidity-integrated spectrum of every pt bin;
-		// then a straight line in pt, used in all rapidity bins (pass 2), so that the yields do not jump with them
+		// pass 1: shift and smearing free, rapidity-integrated spectrum of every pt bin;
+		// pass 2: straight line in pt, used in all rapidity bins
 		TGraphErrors gSh, gSm;
 		std::vector<FitOut> f1(nPt); // pass 1 per pt bin (Crystal Ball: used directly, its mean is not linear in pt)
 		// TEMPLATE_NARROW (data): where the y-integrated data core is narrower than the simulated one, template x sigma_data/sigma_sim, no smearing
@@ -386,7 +382,7 @@ void extract(Sample & s, const GlobalParameters & par, const TString & outdir, T
 				}
 				delete sub; delete ht;
 			}
-			// only bins that are used (pt >= PT_MIN): the unused low-pt bins pulled the smearing line in 0-10 % (8 MeV at 175 MeV/c against 1-5 MeV in the used bins)
+			// used bins only (pt >= PT_MIN)
 			const Bool_t narrowed = wNarrow[ipt] < 1;
 			if (pt >= par.PT_MIN && t.ok && s.tPt[c][ipt].own && t.n > 10 * t.en && t.eshift > 0 && (t.esmear > 0 || narrowed) && t.shift > gP1[0] + 0.5 && t.shift < gP1[1] - 0.5 && t.smear < gP2[1] - 0.5) {
 				gSh.SetPoint(gSh.GetN(), pt, t.shift); gSh.SetPointError(gSh.GetN() - 1, 0, t.eshift);
@@ -395,7 +391,7 @@ void extract(Sample & s, const GlobalParameters & par, const TString & outdir, T
 			}
 			delete a; delete m;
 		}
-		// simulation (template = its own true pairs, extra smearing ~0): constant smearing; a line was unstable (20-30 %: 0.5 or 6 MeV at 700 MeV/c)
+		// simulation (own true pairs as template): constant smearing
 		TF1 fSh("fSh", "pol1", kPtMin, kPtMax), fSm("fSm", s.name == "sim" ? "pol0" : "pol1", kPtMin, kPtMax);
 		const Bool_t smooth = gSh.GetN() >= 4 && !Int_t(gSh.Fit(&fSh, "QN")) && (gSm.GetN() == 0 ? (fSm.SetParameters(0., 0.), kTRUE) : !Int_t(gSm.Fit(&fSm, "QN")));
 		if (smooth) { printf("%s cent %d: template shift vs pt:", s.name.Data(), c); for (Int_t i = 0; i < gSh.GetN(); i++) printf(" %.0f:%.1f", gSh.GetX()[i], gSh.GetY()[i]);
@@ -442,7 +438,7 @@ void extract(Sample & s, const GlobalParameters & par, const TString & outdir, T
 					delete sub; delete ts;
 				}
 				const FitOut & o = fo[ipt];
-				// accept on expected statistics only: selecting on the measured significance biases low-statistics bins upward
+				// accept on expected statistics only
 				const Double_t expTrue = s.hTrueSim ? s.hTrueSim[c]->GetBinContent(iy + 1, ipt + 1) : 0;
 				const Bool_t good = o.ok && expTrue >= kMinExpTrue && s.tPt[c][ipt].own && kPtMin + ipt * (kPtMax - kPtMin) / nPt >= par.PT_MIN - 1e-3; // borrowed templates do not close (low pt)
 				if (expTrue >= kMinExpTrue && s.tPt[c][ipt].own && pt >= par.PT_MIN) { nUsable++; if (!o.ok) nFailed++; }
@@ -478,7 +474,7 @@ void extract(Sample & s, const GlobalParameters & par, const TString & outdir, T
 						hb->SetBinContent(b, bk); ht->SetBinContent(b, bk + o.n * bw * sm.signal(m, o.shift, o.smear)); }
 					for (Int_t b = 1; b <= 400; b++) hf->SetBinContent(b, o.n * bw * sm.signal(hf->GetBinCenter(b), o.shift, o.smear));
 					hs[ipt]->Write("hSame"); hb->Write(); ht->Write(); hf->Write();
-					TVectorD v(9); v[0] = o.n; v[1] = o.en; v[2] = o.chi2; v[3] = o.ndf; v[4] = o.sOverB; v[5] = good; v[6] = o.shift; v[7] = o.smear; v[8] = 0; // v[8]: unused (layout kept)
+					TVectorD v(9); v[0] = o.n; v[1] = o.en; v[2] = o.chi2; v[3] = o.ndf; v[4] = o.sOverB; v[5] = good; v[6] = o.shift; v[7] = o.smear; v[8] = 0; // v[8]: unused
 					v.Write("fit"); // N, dN, chi2, ndf, S/B, used, shift (CB mean), smearing (CB sigma), unused
 					delete hb; delete ht; delete hf;
 					out->cd();
@@ -549,9 +545,8 @@ void extract(Sample & s, const GlobalParameters & par, const TString & outdir, T
 }
 
 // Tag-and-probe efficiency of the beta cut for pi0 photons (tag passes the cut, probe only the loose window):
-// eff = N_pi0(probe passes) / N_pi0(all probes), per centrality and probe energy bin (bin 0: all energies).
-// The exp/sim ratio corrects the simulated efficiency for the different shape of the beta distribution in data.
-// tag-and-probe efficiency of the beta cut (prefix hTP, from file f if given)
+// eff = N_pi0(probe passes) / N_pi0(all probes), per centrality and probe energy bin (bin 0: all energies);
+// prefix hTP, from file f if given
 TH2D * betaEfficiency(Sample & s, const GlobalParameters & par, TFile * out, const char * prefix = "hTP", const char * pass = "pass", TFile * f = nullptr)
 {
 	TH3F * h[2][2]; if (!f) f = s.file;
@@ -586,7 +581,7 @@ TH2D * betaEfficiency(Sample & s, const GlobalParameters & par, TFile * out, con
 	return eff;
 }
 
-// simulated tag-and-probe efficiency: weighted mean over centrality per energy bin (statistically limited per class)
+// simulated tag-and-probe efficiency: weighted mean over centrality per energy bin
 void centAverage(TH2D * h)
 {
 	if (!h) return;
@@ -681,9 +676,8 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 			hGen2->SetBinContent(iy + 1, ipt + 1, hGen->Integral(hGen->GetXaxis()->FindBin(kPtMin + ipt * dPt + e), hGen->GetXaxis()->FindBin(kPtMin + (ipt + 1) * dPt - e),
 			                                                    hGen->GetYaxis()->FindBin(kYMin + iy * dY + e), hGen->GetYaxis()->FindBin(kYMin + (iy + 1) * dY - e), c + 1, c + 1));
 		}
-		// numerator: all truth-matched pairs (no background-subtraction noise in the efficiency), times the closure of the
-		// extraction (fitted / true pairs in the simulation, summed over rapidity so that it is smooth in pt).
-		// Bins whose closure is outside 0.8-1.25 are not used.
+		// numerator: all truth-matched pairs times the closure of the extraction (fitted / true pairs in the simulation,
+		// summed over rapidity); bins with closure outside 0.8-1.25 not used
 		TH2D * hAccEff = (TH2D *) sim.hTrue[c]->Clone(Form("hAccEff_c%d", c));
 		hAccEff->Divide(hGen2); // generated counts: no error
 		TH1D * hClos = new TH1D(Form("hClosure_c%d", c), ";p_{t} [MeV/c];fitted / true #pi^{0} pairs (simulation)", par.N_PT_BINS, kPtMin, kPtMax);
@@ -696,7 +690,7 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 		// CLOSURE_SMOOTH 1: closure as a straight line in pt
 		TF1 * fClos = nullptr; TFitResultPtr rClos;
 		if (par.CLOSURE_SMOOTH) { fClos = new TF1(Form("fClos_c%d", c), "pol1", par.PT_MIN, 800);
-			TH1D * hClosFit = (TH1D *) hClos->Clone("hClosFit"); // bins outside 0.8-1.25 are not used: not in the line either
+			TH1D * hClosFit = (TH1D *) hClos->Clone("hClosFit"); // bins outside 0.8-1.25 not in the line
 			for (Int_t b = 1; b <= hClosFit->GetNbinsX(); b++) if (hClosFit->GetBinContent(b) < 0.8 || hClosFit->GetBinContent(b) > 1.25) { hClosFit->SetBinContent(b, 0); hClosFit->SetBinError(b, 0); }
 			rClos = hClosFit->Fit(fClos, "QN0S", "", par.PT_MIN, 800); delete hClosFit;
 			printf("cent %d: closure line %.3f + %.2e pt (chi2/ndf %.1f/%d)\n", c, fClos->GetParameter(0), fClos->GetParameter(1), fClos->GetChisquare(), fClos->GetNDF()); }
@@ -791,7 +785,7 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 			fB.SetParameters(guess, 80); fB.SetParErrors(std::vector<Double_t>{ 0.1 * guess, 10 }.data());
 			fB.SetParLimits(0, 0.1 * sum, 100 * sum);
 			fB.SetParLimits(1, 30, 200);
-			// empty bins carry no information: fit only where a yield was extracted
+			// fit only bins with a yield
 			Double_t lo = 1e9, hi = 0;
 			for (Int_t b = 1; b <= hPt->GetNbinsX(); b++) if (hPt->GetBinContent(b) > 0) { lo = TMath::Min(lo, hPt->GetBinLowEdge(b)); hi = TMath::Max(hi, hPt->GetXaxis()->GetBinUpEdge(b)); }
 			TH1D * hFit = (TH1D *) hPt->Clone("hFit");
@@ -802,9 +796,7 @@ void yields(TString expFile, TString simFile, TString confFile, TString outdir =
 				r = hFit->Fit(&fB, "QNIS0", "", lo, hi);
 				if (r.Get() && r->IsValid()) break;
 			}
-			// two slopes (the spectra are concave; one slope: chi2/ndf 4-40): T2/T1 and f free with >= 6 points, else fixed (BOLTZ2_R, BOLTZ2_F).
-			// Slopes and description only: fitted to the generated spectrum in the measured bins, its extrapolation below PT_MIN
-			// overshoots the generated dN/dy by 5-35 %, the one slope undershoots by 3-8 %
+			// two slopes: T2/T1 and f free with >= 6 points, else fixed (BOLTZ2_R, BOLTZ2_F); slopes only, not used to extrapolate
 			const Bool_t fix2 = nPoints < 6;
 			if (!fix2 || par.BOLTZ2_R > 1) {
 				TFitResultPtr r2; Double_t best = 1e30; std::vector<Double_t> bp;

@@ -1,6 +1,6 @@
 # Locations, sourced by common/env.sh. With DATASET=ag158ag|ag123ag also those of datasets/$DATASET.conf.
 R=$(cd $(dirname ${BASH_SOURCE[0]})/.. && pwd)                         # repository
-LUSTRE_USER=${LUSTRE_USER:-prozorov}                                    # owner of the lustre areas of the confs (inputs and outputs)
+LUSTRE_USER=${LUSTRE_USER:-$USER}                                       # owner of the lustre areas of the confs (inputs and outputs)
 RESULTS_BASE=${RESULTS_BASE:-$HOME/scratch/pi0}                         # plots and tables; RESULTS of a conf lies below it
 RESULTS_BOTH=$RESULTS_BASE/results/both                                 # plots of both energies (run_analysis.sh both)
 MODEL_DIR=$R/inputs/models                                              # transport-model flow, both energies (made by inputs/models/make)

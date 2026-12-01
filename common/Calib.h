@@ -2,7 +2,7 @@
 #define __CALIB__
 // Offline ECAL energy: exp  E = sum_cells c(cell) * [a0 + exp(a1 + a2*ToT)] * g(sector, time) * nonlin(E)   (thesis eq. 3.9, 3.11, 3.14)
 //                      sim  E = E_DST / s(lead cell)
-// Missing input files -> that step is the identity (so the calibration can be built up step by step).
+// Missing input file: that step is the identity.
 #include "PhotonTree.h"
 #include "EcalCellPar.h"
 #include "TF1.h"
@@ -15,11 +15,10 @@
 
 struct Calib {
 	Bool_t sim = kFALSE, hasPar = kFALSE;
-	// Real cells fire only above ~50 MeV (photon scale); the digitizer keeps simulated cells down to 15 MeV
-	// (HEmcDigitizer energyDepositCut). Simulated non-leading cells below this threshold are dropped offline.
+	// simulated non-leading cells below this threshold dropped offline [MeV]
 	Double_t simCellThreshold = 50;
-	Double_t dataCellThreshold = 0; // data: drop non-leading cells below this energy [MeV] after all corrections (as simCellThreshold for the simulation); dataCellThreshold.txt in the corr dir, 0 = off
-	Double_t lowCellAlpha = 0; // data soft-cell correction of non-leading cells; 0.45 flattens the pi0 peak vs soft-cell fraction
+	Double_t dataCellThreshold = 0; // data: non-leading cells below this energy dropped [MeV] (dataCellThreshold.txt; 0 = off)
+	Double_t lowCellAlpha = 0; // soft-cell correction of non-leading cells (data)
 	EcalCellPar par[6][163];
 	Double_t c[6][163], s[6][163];
 	struct Period { Int_t s, c; Double_t t0, t1, a0, a1, a2; };
@@ -27,15 +26,15 @@ struct Calib {
 	Bool_t hasPeriod[6][163];
 	TH2 * hTime = nullptr;         // energy scale vs (beam time, sector) from the pi0 peak (calibration: timeDepFit)
 	TH1 * hNonlin = nullptr;
-	TH1 * hNonlinSim = nullptr; // simulation: energy dependence of the response (calibration: simFit) // E_corr/E vs E (constant outside the measured range, see the calibration nonlinFit)
+	TH1 * hNonlinSim = nullptr; // simulation: E_corr/E vs E (calibration: simFit)
 
 	Calib(const TString & dir, Bool_t isSim, Bool_t usePeak = kTRUE, Bool_t useNonlin = kTRUE) : sim(isSim) {
 		for (Int_t i = 0; i < 6; i++) for (Int_t j = 0; j < 163; j++) { c[i][j] = 1; s[i][j] = 1; hasPeriod[i][j] = kFALSE; }
-		{ std::ifstream fa((dir + "/lowCellAlpha.txt").Data()); if (fa) fa >> lowCellAlpha; } // soft-cell correction of this calibration set
-		{ std::ifstream ft((dir + "/dataCellThreshold.txt").Data()); if (ft) ft >> dataCellThreshold; } // same non-leading cell threshold as the simulation
+		{ std::ifstream fa((dir + "/lowCellAlpha.txt").Data()); if (fa) fa >> lowCellAlpha; }
+		{ std::ifstream ft((dir + "/dataCellThreshold.txt").Data()); if (ft) ft >> dataCellThreshold; }
 		if (sim) {
 			hNonlinSim = get(dir + "/simCorrEnergyEcal.root", "hNonlin");
-			if (useNonlin) hNonlin = get(dir + "/NonlinearityPi0PeakEnergyCorrectionSim.root", "hEnergyCorrection"); // same method as data
+			if (useNonlin) hNonlin = get(dir + "/NonlinearityPi0PeakEnergyCorrectionSim.root", "hEnergyCorrection");
 			TH1 * h = get(dir + "/simCorrEnergyEcal.root", "correction");
 			if (h) for (Int_t i = 0; i < 6; i++) for (Int_t j = 0; j < 163; j++) {
 				const Double_t v = h->GetBinContent(i * 200 + j + 1);
@@ -98,8 +97,8 @@ struct Calib {
 		for (Int_t k = 0; k < r.nc; k++) { // every cell with its own pi0-peak factor
 			Double_t ek = cellEnergy(sec, (Int_t) r.ccell[k], r.ctot[k], r.pid.beamTime);
 			if (ek < -1e5) return -1;
-			if (k > 0 && ek < 150) ek *= 1 - lowCellAlpha * (1 - ek / 150); // ToT curve (leptons > 100 MeV) overestimates soft cells; leading cell: lepton scale
-			if (k > 0 && ek * c[sec][(Int_t) r.ccell[k]] < dataCellThreshold) continue; // threshold of the simulation
+			if (k > 0 && ek < 150) ek *= 1 - lowCellAlpha * (1 - ek / 150); // soft-cell correction; leading cell: lepton scale
+			if (k > 0 && ek * c[sec][(Int_t) r.ccell[k]] < dataCellThreshold) continue;
 			e += ek * c[sec][(Int_t) r.ccell[k]];
 		}
 		e *= timeScale(sec, r.pid.beamTime);
@@ -107,7 +106,7 @@ struct Calib {
 	}
 	// number of cells, with the same cell threshold as in energy()
 	Int_t size(const Row & r) const {
-		if (!sim && dataCellThreshold > 0 && hasPar && r.nc > 0) { // data with the simulation's threshold on the corrected non-leading cells
+		if (!sim && dataCellThreshold > 0 && hasPar && r.nc > 0) { // data: threshold on the corrected non-leading cells
 			const Int_t sec = (Int_t) r.pid.sector; Int_t n = 0;
 			for (Int_t k = 0; k < r.nc; k++) { if (k == 0) { n++; continue; }
 				Double_t ek = cellEnergy(sec, (Int_t) r.ccell[k], r.ctot[k], r.pid.beamTime); if (ek < -1e5) continue;

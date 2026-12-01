@@ -68,7 +68,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-//
 #include "TGraph.h"
 #include "TGraphErrors.h"
 #include "TGraphAsymmErrors.h"
@@ -83,8 +82,7 @@
 #include "hparticleanglecor.h"
 
 #include "hparticleevtchara.h"
-// embedding: real Forward Wall hits -> event plane with the data charge calibration (init() selects simulation by GeantKine;
-// the flag is private: set through the dictionary)
+// embedding: Forward Wall event plane in data mode (private flag set through the dictionary)
 void evtCharaDataMode(HParticleEvtChara & e)
 {
 	const Long_t off = HParticleEvtChara::Class()->GetDataMemberOffset("isSimulation");
@@ -168,11 +166,11 @@ struct Candidate {
 	Int_t emc_index;
 	Float_t emc_mq, beta;
 };
-const Float_t impact_bins[] = { 0., 3.8, 5.4, 6.6, 7.6 }; // latest version from WIKI
+const Float_t impact_bins[] = { 0., 3.8, 5.4, 6.6, 7.6 };
 
 Int_t getCentBin(const Double_t & b)
 {
-	Int_t impBin = 5; // Hades binning
+	Int_t impBin = 5;
 
 	if (b >= impact_bins[0] && b < impact_bins[1]) impBin = 1;
 	if (b >= impact_bins[1] && b < impact_bins[2]) impBin = 2;
@@ -182,7 +180,7 @@ Int_t getCentBin(const Double_t & b)
 }
 
 
-// exclude days
+// excluded beam-time periods
 Bool_t isGoodBeamTime(const Float_t & beamtime){
 	if(beamtime >=68.1 && beamtime <68.2) return kFALSE;
 	if(beamtime >=69.1 && beamtime <69.6) return kFALSE;
@@ -196,15 +194,14 @@ Bool_t isGoodBeamTime(const Float_t & beamtime){
 }
 
 
-// mode: 0 simulation / embedding, 1 experiment, 2 experiment, leptons only (calibration samples: other fields, beam
-// energies and days; no sector / pile-up selection, no photon tree)
+// mode: 0 simulation / embedding, 1 experiment, 2 experiment, leptons only (no sector / pile-up selection, no photon tree)
 Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, Int_t nEventsToAnalyze=-1)
 {
 	const Bool_t isExperiment = mode != 0, leptonsOnly = mode == 2;
 
 	GlobalParameters par("../parameters.conf");
 	if (std::isnan(par.MIDRAPIDITY)) return 6;
-	HLoop  loop(kTRUE);// create HADES (needed if one wants to use gHades)
+	HLoop  loop(kTRUE);
 	gHades->setBeamTimeID(HADES::kMar19);
 	Bool_t ret = kFALSE;
 	if (infileList.Contains(",")) {
@@ -233,10 +230,9 @@ Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, I
 	HPartialEvent * fSimul    = NULL;
 
 	Bool_t isSimulation = !isExperiment;
-	// PLUTO pi0 Dalitz decays (gamma e+ e-, one per event; generator info 507, parent 7 / 7051) embedded into real events:
-	// Geant info as in simulation, event selection as in experiment. Gives the single-photon efficiency in real events.
+	// embedding: PLUTO pi0 -> gamma e+ e- in real events (generator info 507, parent 7 / 7051)
 	const Bool_t isEmbedding = infileList.Contains("embedding");
-	// gen6: sectors switched off per file (exp only; sim file names do not match the list)
+	// sectors switched off per file (exp only)
 	if (!geantKineCat && isExperiment && !leptonsOnly) loop.readSectorFileList(par.PATH_TO_SECTOR_LIST, kFALSE, kFALSE);
 	// embedding: the list key is the HLD name (be + yydddhhmmss, 13 characters) of the embedded event file
 	std::map<TString, std::array<Int_t, 6>> embSectors;
@@ -276,20 +272,15 @@ Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, I
 	nt.Branch("psiGen", &psiGen, "psiGen/F"); // generator reaction plane (sim), deg
 	Float_t ppar[3] = { 0, 0, 0 };            // momentum of the primary pi0/eta the photon comes from (sim; 0 if none) [MeV/c]
 	nt.Branch("ppar", ppar, "ppar[3]/F");
-	// event: HParticleEvtInfo selector word (Particle::eEventSelect bits, e.g. kNoSTART, kNoFlashMDC) and getNStartCluster()
-	// (= number of ADDITIONAL START clusters); not used for the selection here
+	// event selector word (Particle::eEventSelect bits) and getNStartCluster()
 	UInt_t evtSel = 0; Int_t nStart = -1;
 	nt.Branch("evtSel", &evtSel, "evtSel/i");
 	nt.Branch("nStart", &nStart, "nStart/I");
-	// photon: smallest angle [deg] between the cluster (seen from the vertex) and a used track (kIsUsed after the track sorter,
-	// direction at the vertex); 180 if none, -1 in rows of events without photons
+	// smallest angle [deg] between the cluster and a used track at the vertex; 180 if none, -1 in events without photons
 	Float_t trkAng = -1;
 	nt.Branch("trkAng", &trkAng, "trkAng/F");
 
-	// leptons for the ToT -> energy calibration (thesis 3.4.1-3.4.2)
-	// separate file <out>_lep.root; also holds what the time-walk calibration needs (thesis 3.4.5):
-	// t_ECAL = t_RPC + dDist + a0 + a1/sqrt(E - a2); expected t_ECAL ~ tof * emcDist / pathMeta (+ per-cell const)
-	// (no HRpcCluster in gen6 DST: META time and path from the candidate; rawTime = leading edge)
+	// leptons for the ToT and time-walk calibration: <out>_lep.root
 	struct { Float_t sector, cell, size, tot, mom, beta, charge, sys, richQa, richR, emc_mq, mm_qa,
 		         energy, maxenergy, theta, phi, beamTime, centBin, emc_path, dtime,
 		         time, rawTime, startTime, tof, pathMeta, emcDist, cell2, tot2, rawTime2,
@@ -385,12 +376,9 @@ Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, I
 	{   hDeltaABcent5[k] = new TH1F(Form("hDeltaABcent5_%d", k), ";#Delta#Psi=#Psi_{A}-#Psi_{B},[#circ];Counts", 180, 0, 180);}
 
 
-	// --------------------------CONFIGURATION---------------------------------------------------
-	// At begin of the program (outside the event loop)
 	HParticleTrackSorter sorter;
-	sorter.setIgnoreInnerMDC(); // do not reject Double_t inner MDC hits
-	sorter.init();            // get catgegory pointers etc...
-	// =======================================================================
+	sorter.setIgnoreInnerMDC();
+	sorter.init();
 
 	Int_t nEntriesInFile = loop.getEntries();
 	Int_t nEvents = (nEventsToAnalyze>nEntriesInFile ? nEntriesInFile : nEventsToAnalyze);
@@ -464,7 +452,7 @@ Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, I
 		Int_t cent_bin    = evtChara.getCentralityClass(HParticleEvtChara::kTOFRPC, HParticleEvtChara::k10);
 		Int_t cent_bin5    = evtChara.getCentralityClass(HParticleEvtChara::kTOFRPC, HParticleEvtChara::k5);
 		Int_t target_bin  = getTargetBin();
-		if (leptonsOnly) cent_bin = TMath::Min(TMath::Max(cent_bin, 1), 4); // centrality is irrelevant (and not defined for other beams)
+		if (leptonsOnly) cent_bin = TMath::Min(TMath::Max(cent_bin, 1), 4); // any centrality
 		if (cent_bin == 0) continue; // exclude underflow bin
 
 
@@ -667,7 +655,7 @@ Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, I
 			ClusterCells cells;
 			cells.edst = cls->getEnergy();
 			if (!isSimulation) recalibrate(cls, emcCalCat, cells);
-			else { // simulation / embedding: calibrated cell energies (ctot = E_cell), for a common cluster definition
+			else { // simulation / embedding: calibrated cell energies (ctot = E_cell)
 				for (Int_t ic = 0; ic < cls->getNCells() && cells.nc < kMaxCells; ic++) {
 					HLocation locc;
 					locc.set(2, sector, (Int_t) cls->getCell(ic));
@@ -677,7 +665,7 @@ Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, I
 				}
 			}
 			Float_t energy = cls->getEnergy();
-			// sim: raw DST energy; exp: gen5-era recalibration. Final energy is recomputed offline (common/Calib.h)
+			// final energy recomputed offline (common/Calib.h)
 
 			pid.emc_mq       = 1000;
 			pid.betaCand     = 0;

@@ -1,5 +1,4 @@
-// Single-photon efficiency ratio experiment/simulation (thesis 4.6), sector-averaged and per sector: pi0 photons embedded into real events vs
-// pi0 photons in the SMASH simulation, same cuts, same acceptance definition.
+// Single-photon efficiency ratio embedding/simulation (thesis 4.6), sector-averaged and per sector.
 //   root -l -b -q 'effRatio.C+("hists_embedding.root","hists_sim.root","photonEffRatio.root")'
 #include "TFile.h"
 #include "TH2F.h"
@@ -36,7 +35,7 @@ void effRatio(TString embFile, TString simFile, TString outFile)
 			if (b > b2) r->SetBinContent(b, f0.GetParameter(0));
 		}
 		printf("cent %d: eff exp/sim = %.3f at 125 MeV, %.3f at 325 MeV, %.3f above 600 MeV\n", c, ratio->GetBinContent(b1), ratio->GetBinContent(r->FindBin(325.)), f0.GetParameter(0));
-		// per sector (hRecPhotSec): reconstructed in the sector / all accepted photons; the geometric sector fraction cancels in the ratio
+		// per sector: reconstructed in the sector / all accepted photons
 		TH3 * hs[2] = { (TH3 *) fe->Get("hRecPhotSec"), (TH3 *) fs->Get("hRecPhotSec") };
 		if (!hs[0] || !hs[1]) continue;
 		printf("cent %d: per sector, eff exp/sim at 125 / 325 MeV / above 600 MeV:", c);

@@ -25,11 +25,11 @@ work/
 02_photon_trees/exp_sim_to_photons
 02_photon_trees/exp_sim_to_photons_hydra73
 01_simulation_dst/*/analysisDST
-# notes (not source): only README.md is committed
+# notes
 *.md
 !README.md
 *.html
-# outputs kept outside the repo (scratch: /u/prozorov/scratch/pi0)
+# outputs
 results_*/
 .build.lock
 .build_*.log

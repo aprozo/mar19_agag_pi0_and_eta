@@ -111,7 +111,7 @@ void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr,
 	// yield per event (4pi, all decays) from a fitted N and the line shape (acc from the injected sample)
 	auto yieldOf = [&](Double_t N, const Shape & sh, Double_t events, Double_t acc = -1) { const Double_t a = acc > 0 ? acc : sh.n / genE; return a > 0 ? N / a / kBR / events * betaCorr : 0; };
 
-	// ---- line shape and acceptance
+	// line shape and acceptance
 	const Shape sh0 = shapeOf(fsE, all);
 	const Double_t d0 = -0.01 * sh0.mu;
 	P(Form("injected eta sample: generated %.4g eta (4pi, gamma gamma), true core pairs (0-30 %%, E > 200 MeV, 0.05<y<1.05) %.0f +- %.0f\n", genE, sh0.n, sh0.en));
@@ -122,7 +122,7 @@ void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr,
 	for (Int_t ip = 1; ip <= nPt; ip++) { const Sel s = { 0, kCent - 1, ip, ip, "" }; const Shape sp = shapeOf(fsE, s); if (sp.n > 0) P(Form(" %.0f-%.0f: %.1f/%.1f", 200. * (ip - 1), 200. * ip, sp.mu, sp.sigma)); }
 	P("\n");
 
-	// ---- nominal
+	// nominal
 	TH1D * sAll = project(fe, "same", all, "sAll"), * mAll = project(fe, "mix", all, "mAll");
 	Res rN = fitEta(sAll, mAll, sh0, d0, 1, kFALSE, "nominal");
 	setTrue(all); { F f0; f0.N = rN.N; f0.eN = rN.eN; f0.ok = kTRUE; const F fc = fitN(sAll, mAll, sh0, d0, 1); P(Form("extraction closure (true pairs added to the data, nominal fit): %.3f\n", rN.N / fc.N)); }
@@ -131,7 +131,7 @@ void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr,
 	P(Form("\nNOMINAL: N = %.0f +- %.0f (%.2f sigma stat), S/B = %.2e, chi2/ndf = %.1f/%d\n", rN.N, rN.eN, rN.N / rN.eN, sb, rN.chi2, rN.ndf));
 	P(Form("  N(4pi) = %.4f +- %.4f per event (closure-corrected, r = %.3f); eta/pi0 = %.2f +- %.2f %% (pi0 N(4pi) 0-30 %% = %.3f)\n", Y0, eY0, rClos, 100 * Y0 / nPi, 100 * eY0 / nPi, nPi));
 
-	// ---- systematic variations
+	// systematic variations
 	// smoothed simulated same/mixed without true eta pairs (SMASH sample): pol4 in 300-900 MeV
 	{ TH1D * ss = project(fsB, "same", all, "ssB"), * sm = project(fsB, "mix", all, "smB"), * st = project(fsB, "trueEta", all, "stB");
 	  ss->Add(st, -1); TH1D * r = (TH1D *) ss->Clone("simRatioRaw"); r->Divide(sm); TF1 p4("p4", "pol4", 300, 900); r->Fit(&p4, "QNR0");
@@ -158,7 +158,7 @@ void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr,
 		add("ACC", Form("T %.0f, sigma_y %.2f", 1000 * tv.first, tv.second), f, sh0, a); }
 	for (const char * e : { "EMB_1", "EMB_2" }) { TFile * fx = TFile::Open(ana + "/" + e + "/exp.root"); if (!fx) continue;
 		TH1D * a = project(fx, "same", all, Form("s%s", e)), * b = project(fx, "mix", all, Form("m%s", e)); add("EFF", e, fitN(a, b, sh0, d0, 1), sh0); }
-	// groups: r.m.s. around nominal; with the Barlow test per variation (as at 1.58) and without
+	// groups: r.m.s. around nominal; with and without the Barlow test per variation
 	std::map<TString, std::vector<Double_t>> grp, grpNB;
 	for (auto & v : vars) { const Double_t d2 = TMath::Power(v.Y - Y0, 2), b = TMath::Abs(v.eY * v.eY - eY0 * eY0);
 		grp[v.group].push_back(v.group == "ACC" ? d2 : TMath::Max(d2 - b, 0.)); grpNB[v.group].push_back(d2); }
@@ -180,7 +180,7 @@ void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr,
 	FILE * pl = fopen(outdir + "/eta_for_plots.txt", "w"); // value stat sys limit (limit 0: central value drawn)
 	fprintf(pl, "%.4f %.4f %.4f 0\n%.5f %.5f %.5f 0\n", Y0, eY0, sysNB, Y0 / nPi, eY0 / nPi, sysNB / nPi); fclose(pl);
 
-	// ---- fake rate: shifted-mass scan (eta term kept), simulation without true eta, toys from the background-only fit
+	// fake rate: shifted-mass scan (eta term kept), simulation without true eta, toys from the background-only fit
 	P("\nfake-signal tests (no closure correction):\n"); TH1D * keepTrue = gTrue; gTrue = nullptr;
 	std::vector<Double_t> pulls; gFit[0] = 300; gFit[1] = 900;
 	TGraph * gScan = new TGraph();
@@ -202,7 +202,7 @@ void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr,
 			const F f = fitN(toy, mAll, sh0, d0, 1); if (f.ok && f.eN > 0) { pz.push_back(f.N / f.eN); if (f.N / f.eN > rN.N / rN.eN) n3++; } delete toy; }
 		P(Form("  %zu toys without eta: N/sigma mean %.2f, r.m.s. %.2f; fraction above the data value %.3f\n", pz.size(), TMath::Mean(pz.size(), pz.data()), TMath::RMS(pz.size(), pz.data()), (Double_t) n3 / pz.size())); }
 
-	// ---- consistency checks
+	// consistency checks
 	gTrue = keepTrue;
 	P("\nconsistency checks (nominal fit, closure-corrected per selection):\n");
 	{ // free position and width
@@ -240,7 +240,7 @@ void etaInjected(TString ana, TString simEta, TString outdir, Double_t betaCorr,
 		P(Form("  %d-%d0 %%: N = %.0f +- %.0f, N(4pi) = %.4f +- %.4f, eta/pi0 = %.2f +- %.2f %%\n", 10 * c, c + 1, f.N, f.eN, Y, TMath::Abs(Y * f.eN / f.N), 100 * Y / hPi->GetBinContent(c + 1), 100 * TMath::Abs(Y * f.eN / f.N) / hPi->GetBinContent(c + 1)));
 		gC->SetPoint(c, 5 + 10 * c, Y); gC->SetPointError(c, 0, TMath::Abs(Y * f.eN / f.N)); keep(a, b, sp, -0.01 * sp.mu, Form("%d-%d0%%", 10 * c, c + 1)); }
 
-	// ---- plots
+	// plots
 	TCanvas c1("c1", "", 800, 800); TPad * top = new TPad("top", "", 0, 0.3, 1, 1), * bot = new TPad("bot", "", 0, 0, 1, 0.3); top->Draw(); bot->Draw();
 	drawFit(top, bot, rN, sh0, kLabelE + ", 0-30%" + ptLabel + ", E_{#gamma} > 200 MeV", rN.N / rN.eN);
 	{ top->cd(); TLatex tx; tx.SetNDC(); tx.SetTextSize(0.045); tx.DrawLatex(0.23, 0.72, Form("#mu = %.0f MeV/c^{2}, #sigma = %.0f MeV/c^{2}, S/B = %.1e", sh0.mu + d0, sh0.sigma, sb)); }

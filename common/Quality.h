@@ -4,14 +4,11 @@
 //   B t0 t1 mask n0 n1 n2   beam-time bin [t0, t1) (day.fraction): mask bit 6 (64) = events excluded, bit s (0-5) = sector s
 //                           dropped (its photons are not used, the event is kept); n0..n2 = good events per centrality class
 //   C t0 t1 sector cell     cell dead in [t0, t1): with QUALITY_CELLS 1 photons seeded in it or in one of its 8 neighbours are dropped
-// Data: the event time selects the bin. Simulation / embedding: every event gets a bin drawn with the weights n_cent of
-// the bins the mode accepts, and its sector and cell masks, so that the simulated acceptance follows the data.
+// Data: the event time selects the bin. Simulation / embedding: every event gets a bin drawn with the weights n_cent,
+// with its sector and cell masks.
 // day > 0 (QUALITY_DAY): only bins of that beam-time day (simulation with the masks of the embedding day, efficiency ratio).
-// block > 0 (QUALITY_SIMBLOCK): the simulation takes a new bin only every `block` events and mixes only within the block;
-// the bins of the blocks follow the data weights (all centralities) as a low-discrepancy sequence with a per-job start
-// (setStream; a fixed seed gave every job the same few bins). With
-// cell masks every bin has its own acceptance; drawn per event, the mixing pools combine photons of different masks and the
-// mixed background no longer has the acceptance of the same-event pairs (background/mixed of the simulation rises at low mass).
+// block > 0 (QUALITY_SIMBLOCK): the simulation takes a new bin every `block` events and mixes only within the block;
+// bins of the blocks drawn as a low-discrepancy sequence with a per-job start (setStream).
 #include "exp_setup_cells.h"
 #include "TRandom3.h"
 #include "TString.h"
@@ -75,7 +72,7 @@ struct Quality {
 		if (isSim) {
 			if (cent < 0 || cent > 2 || cum[cent].empty() || cum[cent].back() <= 0) return kFALSE;
 			if (block > 0) {
-				if (nSim++ % block == 0 || blockBin < 0) { // stratified over the data weights: Weyl sequence, per-job offset (setStream)
+				if (nSim++ % block == 0 || blockBin < 0) { // Weyl sequence, per-job offset
 					const Double_t u = std::fmod(offset + 0.6180339887498949 * nBlock++, 1.);
 					cur = std::upper_bound(cumAll.begin(), cumAll.end(), u * cumAll.back()) - cumAll.begin(); if (cur >= (Int_t) lo.size()) cur = lo.size() - 1; blockBin = cur; }
 				cur = blockBin;
@@ -99,8 +96,7 @@ struct Quality {
 		if (mask[cur] & (1 << sec)) return kTRUE;
 		return useCells && blocked[cur].count(sec * 163 + cell);
 	}
-	// mixing class of the acceptance: sector-drop pattern; simulation with blocks: the block (its cell masks), so that photons
-	// with different masks are never mixed (pools that span blocks distorted background/mixed by up to 2 % at low mass)
+	// mixing class: sector-drop pattern; simulation with blocks: the block
 	Long64_t mixKey() const { if (cur < 0) return 0; if (block > 0 && simEvent) return 64 + (nSim - 1) / block; return mask[cur] & 63; }
 };
 #endif

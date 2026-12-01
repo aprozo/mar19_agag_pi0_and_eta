@@ -1,4 +1,4 @@
-// Final eta plots: invariant mass, pt spectra with thermal fits, dN/dy, eta/pi0 (pt and centrality), N/A_part, flow.
+// eta plots: invariant mass, pt spectra with thermal fits, dN/dy, eta/pi0 (pt and centrality), N/A_part, flow.
 //   root -l -b -q 'etaPlots.C+("<ana dir>","<out dir>")'
 // Inputs: <ana>/eta_systematics.root, <ana>/systematics.root, <ana>/REF/{eta.root, etaFlow.root, yields.root, sim.root, flow_exp.root}
 #include "PlotStyle.h"
@@ -59,7 +59,7 @@ void etaPlots(TString ana, TString outDir)
 	TFile * fe = TFile::Open(ana + "/REF/eta.root"), * fes = TFile::Open(ana + "/eta_systematics.root"), * fs = TFile::Open(ana + "/systematics.root");
 	TFile * fy = TFile::Open(ana + "/REF/yields.root"), * fsim = TFile::Open(ana + "/REF/sim.root"), * ff = TFile::Open(ana + "/REF/etaFlow.root");
 	if (!fe || !fes || !fs) { std::cerr << "etaPlots: missing input" << std::endl; return; }
-	// ---- invariant mass: centrality classes and 0-30 %; pt bins (0-30 %)
+	// invariant mass: centrality classes and 0-30 %; pt bins (0-30 %)
 	{
 		TCanvas c("cEM", "", 1600, 450); c.Divide(4, 1);
 		const char * tg[4] = { "c0", "c1", "c2", "all" }, * lb[4] = { "0-10%", "10-20%", "20-30%", "0-30%" };
@@ -72,7 +72,7 @@ void etaPlots(TString ana, TString outDir)
 		for (Int_t k = 0; k < 4; k++) { c3.cd(k + 1); massPanel(fe, Form("y%d", k + 1), Form("0-30%%, %.2f < y_{cm} < %.2f", 0.05 + 0.2 * k, 0.25 + 0.2 * k)); }
 		save(c3, "eta_mass_y");
 	}
-	// ---- pt spectra (0.05 < y_cm < 1.05) with thermal fits: per centrality (x 10^k) and 0-30 %
+	// pt spectra (0.05 < y_cm < 1.05) with thermal fits: per centrality (x 10^k) and 0-30 %
 	{
 		TCanvas c("cEP", "", 800, 800); pad(0.16, 0.12); c.SetLogy();
 		frame("frEP", ";p_{t} [MeV/c];d^{2}N/dp_{t}dy_{cm} [(MeV/c)^{-1}]", 0, 1000, 1e-9, 1e-2)->GetXaxis()->SetNdivisions(505);
@@ -97,7 +97,7 @@ void etaPlots(TString ana, TString outDir)
 		l->Draw();
 		save(c, "eta_pt_spectra");
 	}
-	// ---- dN/dy (0-30 %), reflected; SMASH shape scaled to N(4pi)
+	// dN/dy (0-30 %), reflected; SMASH shape scaled to N(4pi)
 	{
 		TCanvas c("cEY", "", 800, 650); pad(0.15, 0.13);
 		TH1 * h = (TH1 *) fes->Get("hEtadNdy"), * hs = (TH1 *) fes->Get("hEtadNdy_sys"), * m = (TH1 *) fes->Get("hEtaMult");
@@ -117,7 +117,7 @@ void etaPlots(TString ana, TString outDir)
 		printf("eta dN/dy (0-30%%): Gaussian width sigma_y = %.2f +- %.2f, dN/dy(0) = %.3f +- %.3f, integral %.3f (chi2/ndf %.1f/%d)\n", fg.GetParameter(1), fg.GetParError(1), fg.GetParameter(0), fg.GetParError(0), fg.GetParameter(0) * fg.GetParameter(1) * TMath::Sqrt(TMath::TwoPi()), fg.GetChisquare(), fg.GetNDF());
 		save(c, "eta_dNdy");
 	}
-	// ---- eta/pi0 vs pt (0-30 %, 0.05 < y_cm < 1.05): pi0 from the measured box, SMASH extrapolation to the eta rapidity range; m_t-scaling fit
+	// eta/pi0 vs pt (0-30 %, 0.05 < y_cm < 1.05): pi0 from the measured box, SMASH extrapolation to the eta rapidity range; m_t-scaling fit
 	{
 		TH1 * he = (TH1 *) fes->Get("hEtaPt"), * hes = (TH1 *) fes->Get("hEtaPt_sys");
 		TH1 * hEv = fy ? (TH1 *) fy->Get("hEvents_exp") : nullptr; TH3F * hg = fsim ? (TH3F *) fsim->Get("hGenPi0") : nullptr;
@@ -150,7 +150,7 @@ void etaPlots(TString ana, TString outDir)
 		TLegend * l2 = leg(0.2, 0.78, 0.6, 0.92, 0.042); l2->AddEntry(gc, "0-10, 10-20, 20-30%", "p"); TBox * bx = new TBox(); bx->SetFillColorAlpha(kGray, 0.3); l2->AddEntry(bx, "0-30%", "f"); l2->Draw();
 		save(c, "eta_pi0_ratio");
 	}
-	// ---- transverse-mass spectra (0-30 %, 0.05 < y_cm < 1.05): 1/m_t^2 d2N/dm_t dy of pi0 and eta
+	// transverse-mass spectra (0-30 %, 0.05 < y_cm < 1.05): 1/m_t^2 d2N/dm_t dy of pi0 and eta
 	{
 		TH1 * he = (TH1 *) fes->Get("hEtaPt"), * hes = (TH1 *) fes->Get("hEtaPt_sys"); TH1 * hT = (TH1 *) fe->Get("hEtaT");
 		TH1 * hEv = fy ? (TH1 *) fy->Get("hEvents_exp") : nullptr; TH3F * hg = fsim ? (TH3F *) fsim->Get("hGenPi0") : nullptr;
@@ -177,7 +177,7 @@ void etaPlots(TString ana, TString outDir)
 			save(c, "eta_pi0_mt");
 		}
 	}
-	// ---- multiplicity per participant (eta and pi0), power law in A_part
+	// multiplicity per participant (eta and pi0), power law in A_part
 	{
 		TH1 * he = (TH1 *) fes->Get("hEtaMult"), * hes = (TH1 *) fes->Get("hEtaMult_sys"), * hp = (TH1 *) fs->Get("hMult"), * hps = (TH1 *) fs->Get("hMult_sys");
 		TCanvas c("cEA", "", 1400, 600); c.Divide(2, 1);
@@ -197,7 +197,7 @@ void etaPlots(TString ana, TString outDir)
 		}
 		save(c, "eta_pi0_apart");
 	}
-	// ---- eta flow (invariant-mass method, 0-30 %) with pi0 from the same pairs (both photons > 200 MeV)
+	// eta flow (invariant-mass method, 0-30 %) with pi0 from the same pairs (both photons > 200 MeV)
 	if (ff) {
 		TCanvas c("cEF", "", 1800, 600); c.Divide(3, 1);
 		const char * what[3] = { "y", "pt", "int" };

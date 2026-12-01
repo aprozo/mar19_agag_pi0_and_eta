@@ -1,7 +1,7 @@
 # Shared helpers of run_analysis.sh and the step run.sh files (sourced after common/env.sh with DATASET set).
 # DRY=1: every helper prints its command instead of running it.
 
-# ---- constants
+# constants
 # parameter keys of a set that act on the pure simulation: the set needs its own simulation histograms
 SIM_CUT_KEYS="RPC_TIME_CUT|RPC_XY_CUT|ENERGY_CUT|BETA_CUT|CLUSTER_SIZE_CUT|ANGLE_CUT|SECTOR_|EMB_|CELL_|TRACK_ANGLE_MIN"
 # event cuts: own data and embedding histograms, simulation of REF
@@ -18,7 +18,7 @@ FILES_PER_JOB_ETA=26
 SIM_RESOURCES="--mem=8000 --time=0-8:00:00 -p main"
 DATA_RESOURCES="--mem=4000 --time=0-3:00:00 -p main"
 
-# ---- running commands
+# running commands
 # run <command line>: run it, or print it under DRY
 run() {
   if [ -n "$DRY" ]; then echo "  $*"; else eval "$*"; fi
@@ -60,11 +60,10 @@ stage_banner() {
   echo "=== $(date '+%d %H:%M') $*"
 }
 
-# ---- background commands
+# background commands
 BACKGROUND_PIDS=()
 BACKGROUND_FAILED=0
-# in_background <command> <argument>...: run it in the background, collected by wait_background (serially under DRY,
-#   so that the printed order is fixed)
+# in_background <command> <argument>...: run it in the background, collected by wait_background (serially under DRY)
 in_background() {
   if [ -n "$DRY" ]; then
     "$@" || BACKGROUND_FAILED=1
@@ -84,7 +83,7 @@ wait_background() {
   return $status
 }
 
-# ---- batch jobs
+# batch jobs
 # wait_for_jobs <job name>...: until no job with these names is queued or running
 wait_for_jobs() {
   local job_name
@@ -99,7 +98,7 @@ merge_outputs() {
   in_container "hadd -f -k -j 8 $2 $1/*.root > /dev/null 2>&1 && [ -s $2 ] && rm -rf $1"
 }
 
-# ---- parameter sets
+# parameter sets
 # conf_lines <file>...: "KEY value" lines of conf files or text on stdin, without comments and empty lines
 conf_lines() {
   sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$@"
@@ -172,7 +171,7 @@ usage_if_missing() {
 
 export SYS_SETS="$(chain_sets | tr '\n' ' ')"   # sets of this chain (read by 05_pi0_flow/flowSys.C and 07_systematics)
 
-# ---- batch steps (01-03)
+# batch steps (01-03)
 # program_is_stale <program dir> <program>: true when the program is missing or a source is newer
 program_is_stale() {
   local dir=$1 program=$2
@@ -180,7 +179,7 @@ program_is_stale() {
   [ -n "$(find $dir $R/common -maxdepth 1 \( -name '*.C' -o -name '*.cc' -o -name '*.h' \) -newer $dir/$program 2> /dev/null)" ]
 }
 # build_program <program dir> <program> <environment script> [make arguments]: make in the container when the program is
-#   stale (lock file: parallel steps build once); fails when make fails or leaves a stale program
+#   stale; fails when make fails or leaves a stale program
 build_program() {
   local dir=$1 program=$2 environment=$3 make_arguments=${4:-}
   local log=$dir/.build_$program.log
@@ -207,8 +206,8 @@ write_tree_list() {
 group_files_per_job() {
   awk -v per_job=$1 '{ printf "%s%s", $0, (NR % per_job ? "," : "\n") } END { if (NR % per_job) print "" }'
 }
-# skip_finished_jobs <output dir> <output prefix>: drops the jobs whose output exists, named as sendScript.sh names it
-#   (<prefix>_<last file of the job>.root); stdin: one job per line
+# skip_finished_jobs <output dir> <output prefix>: drops the jobs whose output <prefix>_<last file of the job>.root
+#   exists; stdin: one job per line
 skip_finished_jobs() {
   local job
   while read -r job; do

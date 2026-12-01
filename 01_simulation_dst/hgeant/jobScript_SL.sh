@@ -1,9 +1,8 @@
 #!/bin/bash
 
-# This is the generic jobscript to run jobs on the batch farm (SLURM job array).
-#   jobScript_SL.sh <job array file> <log dir>      (submitted by sendScript.sh)
-# The script supports up to 8 parameters per job array line: par1 environment script, par2 executable,
-# par3 input file list, par4 output file, par5 number of events, par6-par8 optional.
+# This is the generic jobscript to run jobs on GridEngine
+#
+# The script supports up to 7 parameters.
 #
 # The user specific part of the script is indicated below.
 
@@ -168,8 +167,8 @@ esac
 
 
 #----------------------
-# environment 
-  echo "==> running environment script ${par1}"
+# evironment 
+  echo "==> running enironment script ${par1}"
 . ${par1}
 #----------------------
 
@@ -188,7 +187,6 @@ esac
         file_wo_path=$(basename $file | sed 's/.root//g')
         outfile_no_root=$(echo ${par4} | sed 's/.root//g')
         outfile=${outfile_no_root}_${file_wo_path}.root
-        outdir=$(dirname $outfile)
         
         echo "==> $par2 $file ${outfile} $par5"
         time  $par2 $file ${outfile} $par5
@@ -223,7 +221,6 @@ esac
 
     outfile=$par4
     inputfile=${par3}  # single file or comma separated list
-    outdir=$(dirname $outfile)
 
     outfile_wo_path=$(basename $outfile)
 
@@ -258,7 +255,7 @@ esac
     echo "par6 = ${par6}"  
     echo "par7 = ${par7}"  
     echo "par8 = ${par8}"  
-    echo "finished!"      
+    echo "finsished!"      
     echo "--------------------------------"
     echo ""
     

@@ -39,14 +39,11 @@ struct Photon {
 	Int_t size = 1;         // cells in the cluster
 };
 
-// Event-plane dependence of the photon efficiency in real events. The occupancy of the ECAL follows the flow of protons and
-// fragments, so fewer photons are reconstructed on the event-plane side at small polar angles. Measured with embedded photons,
-// which are isotropic around the event plane: a_n(theta) = <cos n(phi - Psi_EP)> of the reconstructed ones (embVT<n>_c<cent>).
+// event-plane dependence of the photon efficiency from embedded photons: a_n(theta) = <cos n(phi - Psi_EP)> (embVT<n>_c<cent>)
 struct EpEff {
 	TH1D * a[kCent][2] = {};
 	Double_t lo[kCent] = {}, hi[kCent] = {};
-	// The event plane of the embedding sample is not flat (<cos Psi>, <cos 2Psi> of 2-3 %), which together with the sector
-	// acceptance fakes a modulation: a_n = <cos n(phi-Psi)> - <cos n phi><cos n Psi> - <sin n phi><sin n Psi> (first order).
+	// non-flat event plane: a_n = <cos n(phi-Psi)> - <cos n phi><cos n Psi> - <sin n phi><sin n Psi>
 	EpEff(const TString & file) {
 		TFile * f = file.Length() ? TFile::Open(file) : nullptr;
 		if (!f || f->IsZombie()) return;
@@ -159,7 +156,7 @@ int main(int argc, char ** argv)
 	PhotonTree tree(argv[1]);
 	TH1 * hAccPhot = tree.sum("hAccPhot"); // filled for simulation and embedding only
 	const Bool_t isSim = hAccPhot ? hAccPhot->GetEntries() > 0 : tree.isSim();
-	// event cuts act on data and embedding only (pure simulation has no START pile-up); the track-angle veto on all samples
+	// event cuts: data and embedding; track-angle veto: all samples
 	if (((par.EVT_FLAGS_EXTRA || par.NSTART_MAX >= 0) && (!isSim || isEmb) && !tree.hasEvt()) || (par.TRACK_ANGLE_MIN > 0 && !tree.hasTrk())) {
 		std::cerr << "EVT_FLAGS_EXTRA / NSTART_MAX / TRACK_ANGLE_MIN set, but the trees have no evtSel / nStart / trkAng" << std::endl; return 2; }
 	const TString corr = par.PATH_TO_CORRECTION_DATA;
@@ -206,8 +203,7 @@ int main(int argc, char ** argv)
 	// single-photon efficiency numerator (thesis 4.6): pi0 photons passing all cuts (loose beta) with |E - E_true| < 3 sigma_E, sigma_E/E = 5.9%/sqrt(E[GeV])
 	TH2F * hRecPhot = isSim ? new TH2F("hRecPhot", ";E_{true} [MeV];centBin", 100, 0, 1000, 4, 0, 4) : nullptr;
 	TH3F * hRecPhotSec = isSim ? new TH3F("hRecPhotSec", ";E_{true} [MeV];centBin;sector", 100, 0, 1000, 4, 0, 4, 6, 0, 6) : nullptr; // per-sector efficiency ratio
-	// embedded photons are isotropic around the event plane of the real event: <cos n(phi-Psi)> of the reconstructed ones
-	// is the event-plane dependence of the photon efficiency (occupancy follows the proton flow)
+	// <cos n(phi-Psi)> of reconstructed embedded photons
 	TProfile2D * hEmbV[kCent][2] = {};
 	if (isSim) for (Int_t c = 0; c < kCent; c++) for (Int_t n = 0; n < 2; n++)
 		hEmbV[c][n] = new TProfile2D(Form("embV%d_c%d", n + 1, c), ";#theta [deg];E_{true} [MeV];<cos n(#phi-#Psi_{EP})>", 7, 10, 45, 5, 0, 1000);
@@ -225,8 +221,7 @@ int main(int argc, char ** argv)
 	std::vector<Int_t> seen;
 
 	Mixer<Photon> mixer(30);
-	// cells without a data beta window (no data photons): masked in every sample, so that simulation and embedding have the data
-	// acceptance (cellMask.txt in the corr dir: sector*163+cell per line; calibcheck)
+	// cells without a data beta window, masked in every sample (cellMask.txt: sector*163+cell per line)
 	std::set<Int_t> cellMask; { std::ifstream fm((corr + "/cellMask.txt").Data()); Int_t x; while (fm >> x) cellMask.insert(x); if (!cellMask.empty()) std::cout << "masked cells: " << cellMask.size() << std::endl; }
 	// run/sector/cell quality list (QUALITY_FILE, calibration input)
 	Quality quality(par.QUALITY_FILE, par.QUALITY_CELLS, par.QUALITY_SIMBLOCK, par.QUALITY_DAY);
@@ -297,8 +292,7 @@ int main(int argc, char ** argv)
 			if (!isSim && g.psi > -999) g.wEP = epEff.weight(cent, g.v.Theta() * TMath::RadToDeg(), g.v.Phi() - g.psi * TMath::DegToRad());
 			g.track = (Int_t) p.track; g.trackParent = (Int_t) p.trackParent; g.idParent = (Int_t) p.idParent;
 			loose.push_back(g);
-			// efficiency numerator with the loose beta window: embedded photons have simulated timing, so the beta-cut
-			// efficiency is measured separately with tag and probe (yields.C); this ratio describes occupancy effects
+			// efficiency numerator, loose beta window (beta-cut efficiency: tag and probe)
 			if (isSim && g.track > 0 && g.idParent == 7 && g.trackParent > 0 && p.mom_kine > 0 &&
 			    TMath::Abs(e - p.mom_kine) < par.EMB_ESIGMA * 1.866 * TMath::Sqrt(p.mom_kine) && std::find(seen.begin(), seen.end(), g.track) == seen.end()) {
 				seen.push_back(g.track);
@@ -340,8 +334,7 @@ int main(int argc, char ** argv)
 		}, kTRUE);
 	}
 	out->cd();
-	if (hAccPhot && isSim) { // filled in the tree step for every event: keep the fraction of the events that pass the event cuts (one embedded decay per event;
-	                         // events without ECAL cluster hold no reconstructable photon and stay in)
+	if (hAccPhot && isSim) { // scaled by the fraction of events passing the event cuts
 		hAccPhot->SetDirectory(out);
 		for (Int_t c = 0; c < kCent; c++) { const Double_t all = hEventsRead->GetBinContent(c + 1), f = all > 0 ? hEventsPass->GetBinContent(c + 1) / all : 0.;
 			for (Int_t b = 0; b <= hAccPhot->GetNbinsX() + 1; b++) { const Int_t g = hAccPhot->GetBin(b, c + 1); hAccPhot->SetBinContent(g, hAccPhot->GetBinContent(g) * f); hAccPhot->SetBinError(g, hAccPhot->GetBinError(g) * f); } }

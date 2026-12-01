@@ -1,9 +1,7 @@
 #!/bin/bash
-# The analysis chain of one data set, stage by stage (virgo host shell; ROOT runs in the container).
+# Analysis chain of one data set (virgo host shell).
 #   ./run_analysis.sh <ag158ag|ag123ag> <stage>          DRY=1: print the commands only
-# Each stage calls the run.sh of the step folders in order; each run.sh also works by hand (usage without arguments).
-# A failing step stops the stage. Settings and locations of a data set: datasets/<ds>.conf.
-# Stages, in production order:
+# Stages:
 #   dst      own SMASH simulation with the data ECAL settings -> photon trees (01);
 #            injected eta (ETA_INJECTED): HGeant, DSTs, trees
 #   trees    data and embedding photon trees, gen2.3 sim trees where used (02); tree lists
@@ -13,8 +11,7 @@
 #   sys      yields, flow, eta of every set; eta extraction variations; systematics (07); integrated flow (05);
 #            injected-eta yield (06)
 #   plots    plots of the data set (08)
-#   both     plots of both energies (08; needs both productions; either data set argument)
-# The stages are one function, read completely before it runs: the script can be edited while a stage runs.
+#   both     plots of both energies (08; either data set argument)
 stages="dst trees hists ana sets sys plots both"
 if [ $# -ne 2 ]; then echo "usage: ./run_analysis.sh <ag158ag|ag123ag> <stage>"; echo "stages: $stages"; exit 1; fi
 

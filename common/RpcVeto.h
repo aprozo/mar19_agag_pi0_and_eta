@@ -1,9 +1,9 @@
 #ifndef __RPC_VETO__
 #define __RPC_VETO__
 // RPC veto of photon candidates: a cluster is charged if its RPC match is within the time window around the peak.
-// Data, embedding and own sim DSTs (01_simulation_dst, data cluster settings) match with setRpcMatchParDTimeInNs(0,2): q in ns, |q| < 2.
-// The official gen6 sim used the default 3-sigma match (q in sigma units); for it only, rpcVetoEmulation.root
-// vetoes matched clusters with |q - mid| below the data matched fraction. Missing file: plain window (use for 01_simulation_dst sims).
+// Data, embedding and own sim DSTs: setRpcMatchParDTimeInNs(0,2), q in ns, |q| < 2.
+// Official gen6 sim (3-sigma match, q in sigma): rpcVetoEmulation.root vetoes matched clusters with |q - mid| below
+// the data matched fraction. Missing file: plain window.
 #include "TFile.h"
 #include "TH2.h"
 #include "TMath.h"
