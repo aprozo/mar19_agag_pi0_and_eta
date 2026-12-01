@@ -71,12 +71,42 @@
 #include "TRegexp.h"
 
 #include "hstarthitssimulator.h"
+#include "hreconstructor.h"
+#include "hrichhit.h"
+#include "hcategorymanager.h"
+#include "TMath.h"
 
 
 #include <iostream>
 #include <cstdio>
 
 using namespace std;
+
+// RICH rings with a sector outside 0-5 (float acos of x/r below -1 for y ~ 0): sector again from atan2
+class HRichSectorFix : public HReconstructor {
+public:
+    HCategory* cat = 0;
+    Long64_t   nFixed = 0;
+    HRichSectorFix() : HReconstructor("richsectorfix", "richsectorfix") {}
+    Bool_t init()     { cat = HCategoryManager::getCategory(catRichHit, kTRUE, "catRichHit"); return kTRUE; }
+    Bool_t reinit()   { return kTRUE; }
+    Bool_t finalize() { printf("HRichSectorFix: %lld rings fixed\n", nFixed); return kTRUE; }
+    Int_t execute() {
+        if (!cat) return 0;
+        for (Int_t i = 0; i < cat->getEntries(); i++) {
+            HRichHit* h = (HRichHit*)cat->getObject(i);
+            Int_t s = h->getSector();
+            if (s >= 0 && s <= 5) continue;
+            Double_t phi = TMath::ATan2(h->getRich700CircleCenterY(), h->getRich700CircleCenterX());
+            if (phi < 0) phi += TMath::TwoPi();
+            Int_t sn = (Int_t)(phi / (TMath::Pi() / 3.)) - 1;
+            if (sn == -1) sn = 5;
+            h->setSector(sn);
+            nFixed++;
+        }
+        return 0;
+    }
+};
 
 
 
@@ -434,6 +464,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
     masterTaskSet->add(rpcTasks);
 
     masterTaskSet->add(richTasks);
+    masterTaskSet->add(new HRichSectorFix());
 
     masterTaskSet->add(emcTasks);
     masterTaskSet->add(splineTasks);

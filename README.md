@@ -24,7 +24,7 @@ Programs are rebuilt when missing or older than a source; ROOT macros use ACLiC.
 ## Steps
 | dir | |
 |---|---|
-| `01_simulation_dst` | own SMASH sim DSTs with the data ECAL cluster settings → photon trees (hydra2-7.3); `hgeant/`: injected thermal η |
+| `01_simulation_dst` | own SMASH sim DSTs with the data ECAL cluster settings → photon trees; `hgeant/`: injected thermal η |
 | `02_photon_trees` | DST → photon and lepton trees |
 | `03_pair_histograms` | same/mixed pair histograms, embedding/sim photon-efficiency ratio |
 | `04_pi0_yields` | π⁰ yields |
@@ -38,7 +38,7 @@ Programs are rebuilt when missing or older than a source; ROOT macros use ACLiC.
 - `parameters/REF.conf`: analysis defaults; `parameters/<GROUP>_<n>.conf`: systematic variations.
   Each set gets `$ANA/<SET>/parameters.conf`, read by `common/GlobalParameters.h`.
 - `common/paths.sh`: `LUSTRE_USER` (owner of the lustre areas, default `$USER`), `RESULTS_BASE` (plots, default `~/scratch/pi0`).
-- `common/env.sh`: hydra versions (`DEFALL`, `DEFALL_SIM`).
+- `common/env.sh`: hydra version (`DEFALL`, hydra2-7.6).
 
 ## Inputs
 `inputs/trees` (start calibration, acceptance), `inputs/models` (transport-model flow), `inputs/ag158ag/chargedPions`

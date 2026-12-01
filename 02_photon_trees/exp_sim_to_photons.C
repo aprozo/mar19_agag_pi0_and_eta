@@ -593,7 +593,7 @@ Int_t exp_sim_to_photons(TString infileList, TString outputFile, Int_t mode=1, I
 						lep.richQa = cand->getRichMatchingQuality(); lep.richR = cand->getRingRadius();
 						lep.emc_mq = emc_mq; lep.mm_qa = cand->getMetaMatchQuality();
 						lep.energy = cls->getEnergy(); lep.maxenergy = cls->getMaxEnergy();
-						lep.theta = cand->getTheta(); lep.phi = cand->getPhi(); lep.beamTime = beamTime;
+						lep.theta = cand->getTheta(); lep.phi = cand->getPhi(); lep.beamTime = pid.beamTime;
 						lep.centBin = cent_bin; lep.emc_path = cand->getEmcCellPath(); lep.dtime = qualityDTime;
 						HStart2Hit * start = start2HitCat && start2HitCat->getEntries() > 0 ? (HStart2Hit *) start2HitCat->getObject(0) : NULL;
 						lep.startTime = start ? start->getTime() : -1000;

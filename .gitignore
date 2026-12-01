@@ -7,7 +7,6 @@
 *ACLiC*
 *.o
 build/
-build_hydra73/
 lists/
 results/
 jobarray*
@@ -23,7 +22,6 @@ work/
 *_ACLiC_dict_rdict.pcm
 03_pair_histograms/photons_to_histograms
 02_photon_trees/exp_sim_to_photons
-02_photon_trees/exp_sim_to_photons_hydra73
 01_simulation_dst/*/analysisDST
 # notes
 *.md

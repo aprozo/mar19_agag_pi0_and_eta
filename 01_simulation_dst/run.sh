@@ -7,7 +7,6 @@
 # Output: <tree dir>/<production>_<n>.root, tree dir SIM_TREE_OUTPUT_DIR of the conf or $SIM_OWN_DIR/<production>/trees;
 # KEEP_DST=1 (default): DSTs kept in $SIM_OWN_DIR/<production>/root.
 # missing: only jobs without output (default); all: every job; test: one job, 500 events, outputs in <dir>_test.
-# hydra2-7.3 (DEFALL_SIM); tree program built as 02_photon_trees/exp_sim_to_photons_hydra73.
 # Environment: NPER (inputs per job, default 1), NEVENTS (events per input, default 100000), NJOBS, TREEDIR (other tree dir),
 #   SUBMISSION_BASE (submission area), JOBPREFIX (job-name prefix).
 usage="usage: bash run.sh <dataset> <production> [missing|all|test]\n       bash run.sh <dataset> lists"
@@ -63,10 +62,9 @@ if [ -n "$DRY" ]; then
   exit 0
 fi
 
-# build: analysisDST and the tree program (hydra2-7.3)
-tree_program=exp_sim_to_photons_hydra73
-build_program $step_dir/sim analysisDST $DEFALL_SIM || exit 1
-build_program $R/02_photon_trees $tree_program $DEFALL_SIM "APP_NAME=$tree_program BUILD_DIR=./build_hydra73" || exit 1
+# build: analysisDST and the tree program
+build_program $step_dir/sim analysisDST $DEFALL || exit 1
+build_program $R/02_photon_trees exp_sim_to_photons $DEFALL || exit 1
 
 # inputs on lustre: tree program, its calibration start and parameters (read as ../parameters.conf)
 mkdir -p $SUBMISSIONBASE/corr $job_dir
@@ -89,8 +87,8 @@ if [ ! -s $job_list ]; then echo "===> nothing to submit"; exit 0; fi
 echo "===> $production: $(wc -l < $job_list) jobs -> $tree_dir (DSTs: $dst_dir)"
 
 # submit, wait
-export DEFALL=$DEFALL_SIM OUTPUTDIR=$tree_dir FILENAME=$production PROGRAM=simDstToTree.sh
-export PAR5=$events PAR6=$SUBMISSIONBASE/02_photon_trees/$tree_program PAR7=$dst_dir
+export DEFALL OUTPUTDIR=$tree_dir FILENAME=$production PROGRAM=simDstToTree.sh
+export PAR5=$events PAR6=$SUBMISSIONBASE/02_photon_trees/exp_sim_to_photons PAR7=$dst_dir
 export RESOURCES="--mem=4000 --time=0-8:00:00 --partition main"
 export JOBARRAYFILE=jobarray_dst_${DATASET}_$production.dat FILELIST=$job_list NFILESPERJOB=1
 export SBATCH_JOB_NAME=${JOBPREFIX}dst_$production
