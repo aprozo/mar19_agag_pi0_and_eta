@@ -2,7 +2,7 @@
 # Transport-model flow histograms (agag_<1230|1580>_{urqmd_cascade,urqmd_eos,gibuu}.root) on the batch farm:
 #   bash jobs.sh [submit]      job array of modelFlow.C over the model event files; then bash merge.sh
 here=$(cd $(dirname $0) && pwd)
-. $here/../../../common/env.sh || exit 1   # R, SIF, LUSTRE_USER, UNIGEN
+. $here/../../../common/env.sh || exit 1   # R, LUSTRE_USER, UNIGEN
 L=/lustre/hades/user/$LUSTRE_USER/sub/flow_models; O=/lustre/hades/user/$LUSTRE_USER/flow_models/parts; S=/lustre/hades/user/sudol
 mkdir -p $L/lists $L/log $O; : > $L/jobs.dat
 rsync -a $here/modelFlow.C $here/load.C $here/job.sh $L/; rsync -a $UNIGEN/ $L/unigen/
@@ -21,4 +21,4 @@ ls $U/UrQMD_CASCADE_UniGen_centr00to40_part{1,2,3}.root > $L/lists/urqmd158_casc
 for i in $(seq 0 9); do n=2000000; [ $i -eq 9 ] && n=-1; echo "$L/lists/urqmd158_cascade.list $O/agag_1580_urqmd_cascade_$i.root 0.83 $((i*2000000)) $n"; done >> $L/jobs.dat
 for c in 00to10_fullStat 10to20 20to30 30to40; do echo "$U/GiBUU_UniGen_centr$c.root $O/agag_1580_gibuu_${c%%_*}.root 0 0 -1"; done >> $L/jobs.dat
 rm -f $L/lists/all.tmp; n=$(wc -l < $L/jobs.dat); echo "===> $n jobs in $L/jobs.dat"
-[ "$1" = submit ] && SLURM_SINGULARITY_CONTAINER=$SIF sbatch --array=1-$n --mem=4000 --time=0-8:00:00 -p main -J flow_models -D $L --output=$L/log/%A_%a.out -- $L/job.sh $L/jobs.dat
+[ "$1" = submit ] && sbatch --array=1-$n --mem=4000 --time=0-8:00:00 -p main -J flow_models -D $L --output=$L/log/%A_%a.out -- $L/job.sh $L/jobs.dat

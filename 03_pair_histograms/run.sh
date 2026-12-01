@@ -60,7 +60,7 @@ submit_production() {
   export DEFALL OUTPUTDIR=$output_dir FILENAME=$tag PROGRAM=photons_to_histograms PAR5=$conf PAR6=$embedding PAR7=
   local resources=${RESOURCES:-$DATA_RESOURCES}
   export JOBARRAYFILE=jobarray_${DATASET}_$tag.dat FILELIST=$job_list NFILESPERJOB=1
-  export SLURM_SINGULARITY_CONTAINER=$SIF SBATCH_JOB_NAME=${JOBPREFIX}$tag
+  export SBATCH_JOB_NAME=${JOBPREFIX}$tag
   RESOURCES="$resources" bash sendScript.sh | tail -1
 }
 # production <tag> <analysis dir> <tree list> <files/job> <merged file> [mode] [emb]: submit, wait, resubmit failed jobs
@@ -94,7 +94,7 @@ simulation_histograms() {
     merged_files+="$set_dir/sim_$sample.root "
   done
   wait_background || return 1
-  in_container "hadd -f $set_dir/sim.root $merged_files > /dev/null 2>&1"
+  with_hydra "hadd -f $set_dir/sim.root $merged_files > /dev/null 2>&1"
 }
 # efficiency_reference <set dir> <set> <samples>: simulation with the dead-cell masks of the embedding day (EMB_DAY)
 efficiency_reference() {
@@ -110,7 +110,7 @@ efficiency_reference() {
     merged_files+="$set_dir/effref/sim_${sample}_effref_$set_name.root "
   done
   wait_background || return 1
-  in_container "hadd -f $set_dir/sim_effref.root $merged_files > /dev/null 2>&1"
+  with_hydra "hadd -f $set_dir/sim_effref.root $merged_files > /dev/null 2>&1"
 }
 # set_histograms <SET>: simulation (by the cuts of the set), embedding -> photon-efficiency ratio -> data
 set_histograms() {

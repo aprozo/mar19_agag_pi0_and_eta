@@ -1,5 +1,5 @@
 #!/bin/bash
-# Analysis chain of one data set (virgo host shell).
+# Analysis chain of one data set (on vae25).
 #   ./run_analysis.sh <ag158ag|ag123ag> <stage>          DRY=1: print the commands only
 # Stages:
 #   dst      own SMASH simulation with the data ECAL settings -> photon trees (01);

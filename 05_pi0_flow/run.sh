@@ -21,7 +21,7 @@ if [ $set_name = integrated ]; then
     MACRO_OUTPUT=$flow_dir/$flow_set.root run_macro $step_dir/flowInt.C $flow_dir/$flow_set.log \
       $ANA/$(histogram_set $flow_set)/exp.root $ANA/$flow_set/parameters.conf $flow_dir/$flow_set.root || exit 1
   done
-  in_container "root -l -b -q '$step_dir/flowDerive.C(\"$flow_dir\")' > $flow_dir/flowDerive.log 2>&1" || exit 1
+  with_hydra "root -l -b -q '$step_dir/flowDerive.C(\"$flow_dir\")' > $flow_dir/flowDerive.log 2>&1" || exit 1
   MACRO_OUTPUT=$flow_dir/flowsys.root run_macro $step_dir/flowSys.C $flow_dir/flowsys.log $flow_dir $DATASET \
     $flow_dir/flowsys.root || exit 1
   run "grep -v '^$\|Processing\|Info in' $flow_dir/flowsys.log > $flow_dir/flowsys.txt"

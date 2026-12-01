@@ -93,7 +93,7 @@ export DEFALL=$DEFALL_SIM OUTPUTDIR=$tree_dir FILENAME=$production PROGRAM=simDs
 export PAR5=$events PAR6=$SUBMISSIONBASE/02_photon_trees/$tree_program PAR7=$dst_dir
 export RESOURCES="--mem=4000 --time=0-8:00:00 --partition main"
 export JOBARRAYFILE=jobarray_dst_${DATASET}_$production.dat FILELIST=$job_list NFILESPERJOB=1
-export SLURM_SINGULARITY_CONTAINER=$SIF SBATCH_JOB_NAME=${JOBPREFIX}dst_$production
+export SBATCH_JOB_NAME=${JOBPREFIX}dst_$production
 export SIM_REFID SIM_PARAM_FILE NO_QA=1   # read by analysisDST
 bash sendScript.sh | tail -1
 wait_for_jobs ${JOBPREFIX}dst_$production

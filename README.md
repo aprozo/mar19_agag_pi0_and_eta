@@ -4,7 +4,9 @@
 The ECAL calibration tables are an input (`CORR` of the data-set conf).
 
 ## Usage
+On vae25 (Debian 12, sbatch); the scripts source the cvmfs `defall.sh` themselves.
 ```bash
+ssh vae25.hpc.gsi.de
 ./run_analysis.sh <ag158ag|ag123ag> <stage>     # DRY=1: print the commands only
 ```
 Stages in order: `dst trees hists ana sets sys plots`, then `both` (plots of both energies).
@@ -15,6 +17,9 @@ bash 03_pair_histograms/run.sh ag123ag set BETA_1
 bash 04_pi0_yields/run.sh ag158ag REF
 ```
 Batch steps (01–03) use the HADES `sendScript.sh` / `jobScript_SL.sh`; job lists `missing` (default), `all`, `test`.
+Programs are rebuilt when missing or older than a source; ROOT macros use ACLiC.
+`01_simulation_dst/hgeant` and `01_simulation_dst/gen23` run on Debian 10 (`SLURM_SINGULARITY_CONTAINER` set in their
+`run.sh`); `gen23` builds with `apptainer`, which vae25 lacks: submit it from virgo.
 
 ## Steps
 | dir | |
@@ -33,7 +38,7 @@ Batch steps (01–03) use the HADES `sendScript.sh` / `jobScript_SL.sh`; job lis
 - `parameters/REF.conf`: analysis defaults; `parameters/<GROUP>_<n>.conf`: systematic variations.
   Each set gets `$ANA/<SET>/parameters.conf`, read by `common/GlobalParameters.h`.
 - `common/paths.sh`: `LUSTRE_USER` (owner of the lustre areas, default `$USER`), `RESULTS_BASE` (plots, default `~/scratch/pi0`).
-- `common/env.sh`: container and hydra versions (`DEFALL`, `DEFALL_SIM`).
+- `common/env.sh`: hydra versions (`DEFALL`, `DEFALL_SIM`).
 
 ## Inputs
 `inputs/trees` (start calibration, acceptance), `inputs/models` (transport-model flow), `inputs/ag158ag/chargedPions`

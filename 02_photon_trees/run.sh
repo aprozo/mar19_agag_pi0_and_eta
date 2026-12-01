@@ -82,7 +82,7 @@ echo "===> $sample: $(wc -l < $job_list) jobs -> $tree_dir"
 export DEFALL OUTPUTDIR=$tree_dir FILENAME=$prefix PROGRAM=exp_sim_to_photons PAR5=$tree_mode PAR6=$events PAR7=
 export RESOURCES="--mem=4000 --time=0-6:00:00"
 export JOBARRAYFILE=jobarray_trees_${DATASET}_$prefix.dat FILELIST=$job_list NFILESPERJOB=1
-export SLURM_SINGULARITY_CONTAINER=$SIF SBATCH_JOB_NAME=${JOBPREFIX}trees_$prefix
+export SBATCH_JOB_NAME=${JOBPREFIX}trees_$prefix
 bash sendScript.sh | tail -1
 wait_for_jobs ${JOBPREFIX}trees_$prefix
 if [ $mode != test ]; then write_tree_list $tree_list $tree_dir; fi

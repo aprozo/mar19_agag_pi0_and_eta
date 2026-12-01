@@ -23,9 +23,13 @@ DATA_RESOURCES="--mem=4000 --time=0-3:00:00 -p main"
 run() {
   if [ -n "$DRY" ]; then echo "  $*"; else eval "$*"; fi
 }
-# in_container <command line>: run it with ROOT/hydra (X of common/env.sh), or print it under DRY
-in_container() {
-  if [ -n "$DRY" ]; then echo "  X: $1"; else X "$1"; fi
+# with_hydra <command line>: run it with DEFALL sourced, or print it under DRY
+with_hydra() {
+  if [ -n "$DRY" ]; then
+    echo "  hydra: $1"
+    return 0
+  fi
+  bash -c ". $DEFALL > /dev/null 2>&1; $1"
 }
 # run_macro <macro> <log> <argument>...: ROOT macro with ACLiC; text arguments are quoted, numbers passed as they are.
 #   Fails on a non-zero exit code, a compilation error in the log, or a missing MACRO_OUTPUT (file) afterwards.
@@ -39,7 +43,7 @@ run_macro() {
   done
   local timeout_prefix=""
   if [ -n "$MACRO_TIMEOUT" ]; then timeout_prefix="timeout $MACRO_TIMEOUT "; fi
-  in_container "${timeout_prefix}root -l -b -q '$macro+($arguments)' > $log 2>&1"
+  with_hydra "${timeout_prefix}root -l -b -q '$macro+($arguments)' > $log 2>&1"
   local status=$?
   if [ -n "$DRY" ]; then return 0; fi
   if [ $status -ne 0 ] || grep -q "Error in <ACLiC>\|ld returned" $log; then
@@ -95,7 +99,7 @@ wait_for_jobs() {
 }
 # merge_outputs <per-job dir> <merged file>: hadd of the job outputs; the per-job dir is removed (file quota)
 merge_outputs() {
-  in_container "hadd -f -k -j 8 $2 $1/*.root > /dev/null 2>&1 && [ -s $2 ] && rm -rf $1"
+  with_hydra "hadd -f -k -j 8 $2 $1/*.root > /dev/null 2>&1 && [ -s $2 ] && rm -rf $1"
 }
 
 # parameter sets
@@ -178,8 +182,8 @@ program_is_stale() {
   if [ ! -x $dir/$program ]; then return 0; fi
   [ -n "$(find $dir $R/common -maxdepth 1 \( -name '*.C' -o -name '*.cc' -o -name '*.h' \) -newer $dir/$program 2> /dev/null)" ]
 }
-# build_program <program dir> <program> <environment script> [make arguments]: make in the container when the program is
-#   stale; fails when make fails or leaves a stale program
+# build_program <program dir> <program> <environment script> [make arguments]: make with that environment when the
+#   program is stale; fails when make fails or leaves a stale program
 build_program() {
   local dir=$1 program=$2 environment=$3 make_arguments=${4:-}
   local log=$dir/.build_$program.log
@@ -187,7 +191,7 @@ build_program() {
     flock 9
     if ! program_is_stale $dir $program; then exit 0; fi
     echo "===> build $dir/$program"
-    apptainer exec -B /cvmfs,/lustre,/u $SIF bash -c ". $environment > /dev/null 2>&1; make -s -C $dir $make_arguments" > $log 2>&1
+    bash -c ". $environment > /dev/null 2>&1; make -s -C $dir $make_arguments" > $log 2>&1
   ) 9> $dir/.build.lock
   local status=$?
   if [ $status -ne 0 ] || program_is_stale $dir $program; then

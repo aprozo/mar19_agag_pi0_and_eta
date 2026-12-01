@@ -33,3 +33,6 @@ work/
 results_*/
 .build.lock
 .build_*.log
+01_simulation_dst/gen23/analysisDST
+01_simulation_dst/gen23/analysisDST.cc
+01_simulation_dst/gen23/build.log

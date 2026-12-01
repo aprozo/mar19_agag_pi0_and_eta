@@ -173,7 +173,7 @@ Int_t analysisDST(TString inFile, TString outdir,Int_t nEvents=1, Int_t startEvt
         catParticleMdc,
 	catWallRaw, catWallOneHit, catWallCal,
 
-	//catMdcGeantRaw,
+	catMdcGeantRaw,
 	catTofGeantRaw,catRpcGeantRaw,catEmcGeantRaw,catWallGeantRaw,
 	catStartGeantRaw,catRichGeantRaw,catRichGeantRaw+1,catRichGeantRaw+2
 
